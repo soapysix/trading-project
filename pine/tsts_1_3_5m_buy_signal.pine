@@ -115,15 +115,16 @@ alertcondition(ready and not ready[1], "BSA ready", "TSTS 1-3-5: buy stop ready"
 alertcondition(triggered, "BUY triggered", "TSTS 1-3-5: BUY triggered")
 
 // ───────── 7. Checklist ─────────
-var table tbl = table.new(position.top_right, 2, 7, bgcolor=color.new(color.black, 20), border_width=1)
+var table tbl = table.new(position.top_right, 2, 8, bgcolor=color.new(color.black, 20), border_width=1)
 row(r, name, ok, txt) =>
     table.cell(tbl, 0, r, name, text_color=color.white, text_size=size.small)
     table.cell(tbl, 1, r, txt, text_color=ok ? color.lime : color.red, text_size=size.small)
 // An input left on "close" means it was never linked to the TSTS indicator
-blueLinked = blue1Src != close
-histLinked = histSrc != close
+blueLinked = na(blue1Src) or blue1Src != close
+histLinked = na(histSrc) or histSrc != close
 if barstate.islast
-    row(6, "Blue line read as", blueLinked, blueLinked ? str.tostring(blue1Src, format.mintick) : "NOT LINKED: set Core: Blue line")
+    row(6, "Blue line read as", blueLinked and not na(blue1Src), not blueLinked ? "NOT LINKED: set Core: Blue line" : na(blue1Src) ? "EMPTY: wrong plot picked" : str.tostring(blue1Src, format.mintick))
+    row(7, "Histogram read as", histLinked and not na(histSrc), not histLinked ? "NOT LINKED: set Histogram" : na(histSrc) ? "EMPTY: wrong BS Detector copy" : str.tostring(histSrc, "#.##"))
     if not histLinked
         row(2, "BS Detector green", false, "NOT LINKED: set Histogram")
     row(0, "Above 1m blue line", close > blue1Src, close > blue1Src ? "yes" : "no")
