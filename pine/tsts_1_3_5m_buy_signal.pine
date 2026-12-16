@@ -1,0 +1,137 @@
+//@version=6
+indicator("TSTS 1-3-5m Buy Signal", shorttitle="TSTS 135 Buy", overlay=true)
+
+// Buy signal for the 1st Time Frame Group (1m-3m-5m traded as one trade, long only).
+// Use on a 1m chart (built for PEPPERSTONE:NAS100). Take profit is set by hand.
+//  1. 1m price crosses above the 1m Core blue line -> setup armed.
+//  2. BSA: buy stop one tick over the last red candle's high, and it must be above the 1m blue line.
+//  3. BS Detector histogram has gone from red to green.
+//  4. Optional checks below (BOKK, Sniper, higher-timeframe blue lines).
+//  5. "Buy stop ready" when all of that holds; "BUY" when price breaks the buy stop.
+//  Stop loss: a couple of ticks under the last red candle's low.
+
+// ───────── 1. Link these to the TSTS indicators on the chart ─────────
+gSrc = "TSTS sources (pick the matching plot from each TSTS indicator)"
+blue1Src  = input.source(close, "Core: Blue line",            group=gSrc)
+histSrc   = input.source(close, "BS Detector: Histogram",     group=gSrc)
+bokk1Src  = input.source(close, "Core: BOKK_1",               group=gSrc)
+bokk2Src  = input.source(close, "Core: BOKK_2",               group=gSrc)
+snBlueSrc = input.source(close, "Sniper: blue",               group=gSrc)
+snPinkSrc = input.source(close, "Sniper: pink",               group=gSrc)
+
+// ───────── 2. Settings ─────────
+gEnt = "Entry"
+flipLookback = input.int(15, "Histogram red-to-green flip within N bars", minval=1, group=gEnt)
+stopTicks    = input.int(2, "Stop: ticks under the last red candle's low", minval=0, group=gEnt)
+
+gChk = "Extra checks"
+useBokk    = input.bool(false, "Require Core BOKK green (BOKK_1 above BOKK_2), stand-in for Real Direction", group=gChk)
+useSniper  = input.bool(false, "Require the Sniper on THIS chart: blue high, pink low", group=gChk)
+snBlueHigh = input.float(80, "Sniper: blue at or above", group=gChk)
+snPinkLow  = input.float(20, "Sniper: pink at or below", group=gChk)
+
+gHtf = "Higher-timeframe blue lines (3m, 5m, 30m)"
+htfMode = input.string("Off - check by eye", "Higher-timeframe blue lines",
+     options=["Off - check by eye", "EMA"], group=gHtf,
+     tooltip="Switch to EMA only once the EMA matches the Core blue line: the Data Window row 'EMA minus blue line' should stay near 0.")
+htfLen  = input.int(200, "EMA length", minval=1, group=gHtf)
+showHtf = input.bool(true, "Draw the 3m and 5m blue lines (your TP guides)", group=gHtf)
+
+tick   = syminfo.mintick
+useHtf = htfMode == "EMA"
+
+// ───────── 3. Higher-timeframe blue lines (only when the EMA option is on) ─────────
+ema1   = ta.ema(close, htfLen)
+blue3  = useHtf ? request.security(syminfo.tickerid, "3",  ta.ema(close, htfLen)) : na
+blue5  = useHtf ? request.security(syminfo.tickerid, "5",  ta.ema(close, htfLen)) : na
+blue30 = useHtf ? request.security(syminfo.tickerid, "30", ta.ema(close, htfLen)) : na
+
+// ───────── 4. Conditions ─────────
+histGreen = histSrc > 0
+histFlip  = histGreen and not histGreen[1]
+var int barsSinceFlip = 100000
+barsSinceFlip := histFlip ? 0 : barsSinceFlip + 1
+flipRecent = histGreen and barsSinceFlip <= flipLookback
+
+bokkOk   = not useBokk or bokk1Src > bokk2Src
+sniperOk = not useSniper or (snBlueSrc >= snBlueHigh and snPinkSrc <= snPinkLow)
+
+// Last red candle: its high is the buy stop, its low is the stop loss
+var float redHigh = na
+var float redLow  = na
+
+// Buy stop placed on the previous bar: did this bar break it?
+var float pendBuy  = na
+var float pendStop = na
+triggered = not na(pendBuy) and high >= pendBuy
+trigBuy   = pendBuy
+trigStop  = pendStop
+
+if close < open
+    redHigh := high
+    redLow  := low
+
+// Setup arms when the 1m price crosses above the 1m blue line (and is under the 3m, 5m and 30m lines)
+var bool armed = false
+cross1   = ta.crossover(close, blue1Src)
+htfBelow = not useHtf or (close < blue3 and close < blue5 and close < blue30)
+if cross1 and htfBelow
+    armed := true
+// Dropped when price falls back under the 1m blue line, is late (at the 3m blue line), or after a buy
+if armed and (close < blue1Src or (useHtf and close >= blue3) or triggered)
+    armed := false
+
+buyLevel  = redHigh + tick
+stopLevel = redLow - stopTicks * tick
+bsaOk     = not na(redHigh) and buyLevel > blue1Src
+roomOk    = not useHtf or (buyLevel < blue3 and buyLevel < blue5)
+
+ready = armed and bsaOk and roomOk and flipRecent and bokkOk and sniperOk
+pendBuy  := ready ? buyLevel  : na
+pendStop := ready ? stopLevel : na
+
+// ───────── 5. Visuals ─────────
+plot(pendBuy,  "Buy stop",  color.lime, 2, plot.style_linebr)
+plot(pendStop, "Stop loss", color.red,  2, plot.style_linebr)
+plot(useHtf and showHtf ? blue3 : na, "3m blue line", color.new(color.aqua, 30), 1)
+plot(useHtf and showHtf ? blue5 : na, "5m blue line", color.new(color.blue, 30), 2)
+bgcolor(armed ? color.new(color.green, 92) : na, title="Setup armed")
+plotshape(triggered, "BUY", shape.triangleup, location.belowbar, color.lime, size=size.normal, text="BUY")
+
+if triggered
+    label.new(bar_index, trigStop, "BUY " + str.tostring(trigBuy, format.mintick) + "\nSL " + str.tostring(trigStop, format.mintick),
+         style=label.style_label_up, color=color.new(color.lime, 20), textcolor=color.black, size=size.small)
+
+// ───────── 6. Alerts ─────────
+// In the alert dialog pick this indicator and "Any alert() function call" for messages with prices.
+if ready and not ready[1]
+    alert(syminfo.ticker + " BSA ready: buy stop " + str.tostring(buyLevel, format.mintick) +
+         ", stop " + str.tostring(stopLevel, format.mintick), alert.freq_once_per_bar_close)
+if triggered
+    alert(syminfo.ticker + " BUY triggered at " + str.tostring(trigBuy, format.mintick) +
+         ", stop " + str.tostring(trigStop, format.mintick), alert.freq_once_per_bar)
+
+alertcondition(ready and not ready[1], "BSA ready", "TSTS 1-3-5: buy stop ready")
+alertcondition(triggered, "BUY triggered", "TSTS 1-3-5: BUY triggered")
+
+// ───────── 7. Checklist ─────────
+var table tbl = table.new(position.top_right, 2, 6, bgcolor=color.new(color.black, 20), border_width=1)
+row(r, name, ok, txt) =>
+    table.cell(tbl, 0, r, name, text_color=color.white, text_size=size.small)
+    table.cell(tbl, 1, r, txt, text_color=ok ? color.lime : color.red, text_size=size.small)
+if barstate.islast
+    row(0, "Above 1m blue line", close > blue1Src, close > blue1Src ? "yes" : "no")
+    row(1, "Setup armed", armed, armed ? "yes" : "no")
+    row(2, "BS Detector green", histGreen, histGreen ? "yes" : "no")
+    row(3, "BOKK green", bokk1Src > bokk2Src, useBokk ? (bokk1Src > bokk2Src ? "yes" : "no") : (bokk1Src > bokk2Src ? "yes (not required)" : "no (not required)"))
+    row(4, "Sniper blue high, pink low", snBlueSrc >= snBlueHigh and snPinkSrc <= snPinkLow, useSniper ? (sniperOk ? "yes" : "no") : "check 10m by eye")
+    row(5, "Under 3m and 5m blue lines", useHtf ? (close < blue3 and close < blue5) : false, useHtf ? (close < blue3 and close < blue5 ? "yes" : "no") : "check by eye")
+
+// ───────── 8. Diagnostics (Data Window only) ─────────
+plot(blue1Src,        "dbg blue line",          display=display.data_window)
+plot(ema1 - blue1Src, "EMA minus blue line",    display=display.data_window)
+plot(histSrc,         "dbg hist",               display=display.data_window)
+plot(armed ? 1 : 0,   "dbg armed",              display=display.data_window)
+plot(bsaOk ? 1 : 0,   "dbg bsaOk",              display=display.data_window)
+plot(flipRecent ? 1 : 0, "dbg flipRecent",      display=display.data_window)
+plot(ready ? 1 : 0,   "dbg ready",              display=display.data_window)
