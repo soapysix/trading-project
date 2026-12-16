@@ -12,7 +12,9 @@ strategy("TSTS 1-3-5m Blue Line Strategy", shorttitle="TSTS 1-3-5", overlay=true
 //  5. Entry must be below the 3m and 5m blue lines. Already above the 3m blue line = late, no trade.
 //  6. Stop: a couple of ticks under the last red candle's low.
 //  7. Target: entry ON the 3m blue line -> 5m blue line. Entry UNDER the 3m blue line -> 3m blue line.
-//  8. Re-entry: when the pattern repeats, the setup re-arms on the next cross.
+//  8. Verify: 10m Sniper blue line high and pink low.
+//  9. Verify: BS Detector and Real Direction bars are green on the 1m, 3m and 5m.
+// 10. Re-entry: when the pattern repeats, the setup re-arms on the next cross.
 
 // ───────── 1. Link these to the TSTS indicators on the chart ─────────
 // Add the Drift indicator once per timeframe (indicator Timeframe setting = 3m, 5m, 30m, 1h)
@@ -24,12 +26,22 @@ blue5Src  = input.source(close, "Drift blue line: 5m",          group=gSrc)
 blue30Src = input.source(close, "Drift blue line: 30m",         group=gSrc)
 blue60Src = input.source(close, "Drift blue line: 1h",          group=gSrc)
 histSrc   = input.source(close, "BS Detector: Histogram (1m)",  group=gSrc)
+hist3Src  = input.source(close, "BS Detector: Histogram (3m)",  group=gSrc)
+hist5Src  = input.source(close, "BS Detector: Histogram (5m)",  group=gSrc)
+rd1Src    = input.source(close, "Real Direction (1m)",          group=gSrc)
+rd3Src    = input.source(close, "Real Direction (3m)",          group=gSrc)
+rd5Src    = input.source(close, "Real Direction (5m)",          group=gSrc)
+snBlueSrc = input.source(close, "Sniper: blue line (10m)",      group=gSrc)
+snPinkSrc = input.source(close, "Sniper: pink line (10m)",      group=gSrc)
 
 // ───────── 2. Settings ─────────
 gEnt = "Entry"
 useH1        = input.bool(false, "Also require price below the 1h blue line (30m is always required)", group=gEnt)
 flipLookback = input.int(15, "Histogram red-to-green flip within N bars", minval=1, group=gEnt)
 onLineTicks  = input.int(10, "Counts as ON the 3m blue line when within N ticks below it", minval=0, group=gEnt)
+rdGreenAbove = input.float(0, "Real Direction counts as green when its value is above", group=gEnt)
+snBlueHigh   = input.float(80, "Sniper 10m: blue line must be at or above", group=gEnt)
+snPinkLow    = input.float(20, "Sniper 10m: pink line must be at or below", group=gEnt)
 sessionStr   = input.session("0000-0000", "Entry session (New York time)", group=gEnt)
 
 gRisk = "Risk"
@@ -58,6 +70,11 @@ histFlip  = histGreen and not histGreen[1]
 var int barsSinceFlip = 100000
 barsSinceFlip := histFlip ? 0 : barsSinceFlip + 1
 flipRecent = histGreen and barsSinceFlip <= flipLookback
+
+// Required checks: 1m/3m/5m BS Detector and Real Direction green, 10m Sniper blue high and pink low
+bsGreenAll = histSrc > 0 and hist3Src > 0 and hist5Src > 0
+rdGreenAll = rd1Src > rdGreenAbove and rd3Src > rdGreenAbove and rd5Src > rdGreenAbove
+sniperOk   = snBlueSrc >= snBlueHigh and snPinkSrc <= snPinkLow
 
 // Last red candle: its high is the buy stop, its low is the stop loss
 var float redHigh = na
@@ -99,7 +116,7 @@ bsaOk     = not na(redHigh) and buyLevel > blue1Src
 roomOk    = buyLevel < blue3Src and buyLevel < blue5Src
 onThe3m   = blue3Src - buyLevel <= onLineTicks * tick
 
-canBuy = armed and flat and bsaOk and roomOk and flipRecent and inSession and tradesOk and lossOk
+canBuy = armed and flat and bsaOk and roomOk and flipRecent and bsGreenAll and rdGreenAll and sniperOk and inSession and tradesOk and lossOk
 
 // ───────── 4. Orders ─────────
 var bool  targetIs5 = false
@@ -144,3 +161,6 @@ plot(bsaOk ? 1 : 0,      "dbg bsaOk",      display=display.data_window)
 plot(roomOk ? 1 : 0,     "dbg roomOk",     display=display.data_window)
 plot(flipRecent ? 1 : 0, "dbg flipRecent", display=display.data_window)
 plot(onThe3m ? 1 : 0,    "dbg on 3m line", display=display.data_window)
+plot(bsGreenAll ? 1 : 0, "dbg BS green 1-3-5", display=display.data_window)
+plot(rdGreenAll ? 1 : 0, "dbg RD green 1-3-5", display=display.data_window)
+plot(sniperOk ? 1 : 0,   "dbg sniper 10m ok",  display=display.data_window)
