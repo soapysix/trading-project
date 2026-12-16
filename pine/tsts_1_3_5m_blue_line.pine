@@ -17,14 +17,14 @@ strategy("TSTS 1-3-5m Blue Line Strategy", shorttitle="TSTS 1-3-5", overlay=true
 // 10. Re-entry: when the pattern repeats, the setup re-arms on the next cross.
 
 // ───────── 1. Link these to the TSTS indicators on the chart ─────────
-// Add the Drift indicator once per timeframe (indicator Timeframe setting = 3m, 5m, 30m, 1h)
+// Add the "Safety Trade System Core" indicator once per timeframe (indicator Timeframe setting = 3m, 5m, 30m, 1h)
 // and pick its blue line here.
 gSrc = "TSTS sources (pick the matching plot from each TSTS indicator)"
-blue1Src  = input.source(close, "Drift blue line: 1m (chart)",  group=gSrc)
-blue3Src  = input.source(close, "Drift blue line: 3m",          group=gSrc)
-blue5Src  = input.source(close, "Drift blue line: 5m",          group=gSrc)
-blue30Src = input.source(close, "Drift blue line: 30m",         group=gSrc)
-blue60Src = input.source(close, "Drift blue line: 1h",          group=gSrc)
+blue1Src  = input.source(close, "Core blue line: 1m (chart)",  group=gSrc)
+blue3Src  = input.source(close, "Core blue line: 3m",          group=gSrc)
+blue5Src  = input.source(close, "Core blue line: 5m",          group=gSrc)
+blue30Src = input.source(close, "Core blue line: 30m",         group=gSrc)
+blue60Src = input.source(close, "Core blue line: 1h",          group=gSrc)
 histSrc   = input.source(close, "BS Detector: Histogram (1m)",  group=gSrc)
 hist3Src  = input.source(close, "BS Detector: Histogram (3m)",  group=gSrc)
 hist5Src  = input.source(close, "BS Detector: Histogram (5m)",  group=gSrc)
