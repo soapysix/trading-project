@@ -1,0 +1,11 @@
+.env
+.env.*
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+var/
+data/
+reports/
+config/authorization.json
+browser_profile/

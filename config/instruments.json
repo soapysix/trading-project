@@ -1,0 +1,8 @@
+{
+  "_comment": "SIM-PERP is a made-up instrument for software testing. Add real Vest instruments ONLY from Vest's own contract specification pages and set verified=true with the source noted. Unknown fields stay null.",
+  "instruments": [
+    {"symbol": "SIM-PERP", "asset_class": "simulated", "tick_size": 0.01, "tick_value": 0.01, "contract_multiplier": 1.0,
+     "min_qty": 0.001, "qty_step": 0.001, "max_leverage": 1.0, "trading_hours": "24/7", "funding_interval_hours": null,
+     "verified": false, "source": "invented for testing - not a market"}
+  ]
+}

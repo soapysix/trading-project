@@ -1,0 +1,68 @@
+# Operating guide
+
+## Configuration (`config/paper.json`)
+
+| Key | Meaning |
+|---|---|
+| `symbols`, `timeframe`, `htf` | What to watch; `htf` is the higher timeframe used for bias. Timeframes: 1m 5m 15m 30m 1h 4h 1d. |
+| `feed` | `{"type": "csv", "dir": "data"}` reads `data/<SYMBOL>_<tf>.csv`, re-read every poll. `{"type": "synthetic"}` is a random walk for software testing only. |
+| `paper_start_balance` | Required for paper trading. Never guessed. |
+| `risk` | Provisional safeguards: per-trade risk, open risk, daily loss, positions, loss streak, leverage. |
+| `broker_limits` | Vest's official limits once you know them; the stricter value wins. |
+| `costs`, `costs_verified` | Commission (bps per side), spread and slippage (price units), funding (bps per 8h). |
+| `enabled` | Initial setups/families (`null` = all implemented non-experimental). Afterwards use `bot strategy enable/disable`. |
+| `rr` | Fixed reward:risk for live signals (`null` = each setup's default). |
+| `min_confluence`, `require_htf_alignment` | Independent confirmations needed; skip trades against the HTF bias. |
+| `min_sample` | Trades needed before a result is anything other than INSUFFICIENT DATA. |
+| `notifications` | Any of `log`, `file`, `macos`, `{"type": "webhook", "url_env": "VESTBOT_WEBHOOK_URL"}`. |
+
+Environment: `VESTBOT_CONFIG` (config file), `VESTBOT_HOME` (state directory, default `var/`). Secrets such as a webhook URL go in
+environment variables only; `.env` is git-ignored and values of secret-looking variables are redacted from logs and notifications.
+
+## Commands
+
+| Command | Does |
+|---|---|
+| `bot start` / `bot start --foreground` / `bot run` | Start the service (background / this terminal / what launchd runs). |
+| `bot stop` | Graceful stop. |
+| `bot status`, `bot health` | State and health checks (`health` exits 1 on failure). |
+| `bot kill [reason]`, `bot unkill` | Emergency stop of all new entries; persists across restarts. |
+| `bot pause`, `bot resume` | Stop/allow new entries; `resume` also clears a 3-loss pause. |
+| `bot strategies [--all]`, `bot strategy enable|disable <family or setup>` | List and toggle setups. The running service picks changes up on the next candle. |
+| `bot signals`, `bot positions`, `bot risk`, `bot report` | Recent signals, open positions, exposure vs limits, recorded performance. |
+| `bot backtest -s <spec> [--data FILE] [--rr 2] [--breakdown] [--htf-filter] [--breakeven R] [--trail-atr K] [--partial R]` | Independent backtest per setup; CSV saved in `reports/`. |
+| `bot optimize -s <spec>` | R:R sweep on the training slice, then validation, out-of-sample and walk-forward. |
+| `bot compare ict smc [--rr 2 --rr 3]` | Side-by-side comparison. |
+| `bot data import FILE --symbol S --tf 5m`, `bot data validate FILE --tf 5m` | Import/check candles (missing candles, bad rows). |
+| `bot instruments`, `bot live-check` | Instrument registry; what still locks live mode. |
+
+Research commands need real candles (`--data` or imported files). `--synthetic` runs them on random-walk data to test the software.
+
+## How a trade happens
+
+1. On each new closed candle the enabled setups are evaluated (deterministic rules only).
+2. Signals on that candle are grouped: same-idea setups count once; opposing signals and the HTF bias can veto.
+3. The risk manager checks every limit and sizes the position.
+4. The order runs through `SIGNAL_GENERATED -> RISK_CHECK -> ORDER_PREPARED -> ORDER_SUBMITTED -> ENTRY_VERIFIED ->
+   STOP_LOSS_VERIFIED -> TAKE_PROFIT_VERIFIED -> POSITION_MONITORING -> CLOSED`. Each step is confirmed by reading the broker's
+   view back. If the stop cannot be confirmed the position is closed (`EMERGENCY_CLOSED`); if even that cannot be verified the
+   trade is `CRITICAL_UNPROTECTED`, the kill switch engages and you are notified.
+5. On start the bot disables entries, compares broker positions with its records, and only re-enables entries when they agree.
+   Candles missed while it was down are replayed against open paper positions.
+
+## Running 24/7 on macOS
+
+```bash
+deploy/install_launchd.sh
+```
+
+```bash
+deploy/install_launchd.sh uninstall
+```
+
+The agent starts at login and is restarted if it exits. Logs: `var/bot.log.jsonl`, `var/launchd.*.log`. The Mac must stay awake
+(System Settings > Energy). This install script has not been run by the author. No VPS/VPN until Vest's policy is confirmed.
+
+## Files
+
+`var/bot.sqlite` holds trades, order events, signals and switches. `var/notifications.jsonl` is the notification history.

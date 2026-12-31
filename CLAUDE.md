@@ -1,0 +1,40 @@
+# CLAUDE.md
+
+Python trading bot for Vest Markets perpetuals. Paper mode works; live mode is locked on purpose.
+
+## Hard rules (the owner's requirements)
+
+* Never enable live trading, set `LIVE_EXECUTION_BUILD_ENABLED = True`, fill in Vest selectors by guessing, or weaken the checks in
+  `vest_ui.live_lock_status`. Those change only when the owner supplies Vest's written permission.
+* Never invent market data, backtest results, Vest fees, contract specs, endpoints or account balances. Unknown stays `null`.
+* No PerpsCopier. No private/reverse-engineered Vest APIs, no credential handling, no CAPTCHA bypass.
+* Trading decisions are deterministic Python. No LLM calls at runtime.
+* Risk defaults (0.5% per trade, 1% open, 1% daily, 2 positions, 3-loss pause, 1x leverage) are not to be loosened without being asked.
+* A setup is "implemented" only with a mathematical definition, a real detector and a passing causality test. Otherwise register it with `stub()`.
+
+## Commands
+
+```bash
+pip install -e ".[dev]"
+pytest -q
+bot --help
+```
+
+## Layout
+
+* `vestbot/core.py` - `Signal`, `Bars`, causal indicators, swing points.
+* `vestbot/strategies/base.py` - setup registry, `detect()`, shared helpers. `ict.py`, `classic.py` - the setups.
+* `vestbot/data.py` - CSV import, validation, resample, HTF bias, feeds.
+* `vestbot/backtest.py` - simulator, metrics, R:R sweep, optimize, walk-forward.
+* `vestbot/risk.py`, `execution.py` - sizing/limits, broker interface, paper broker, order state machine.
+* `vestbot/vest_ui.py` - locked Playwright adapter. `daemon.py` - service loop. `cli.py` - `bot` commands.
+* `config/` - profiles, instrument registry, empty selector map. `deploy/` - launchd.
+
+## Conventions
+
+* Detectors are written long-side only and must be sign/translation safe (price differences and ATR multiples, never price ratios):
+  shorts come from mirrored bars. A detector returns `(bar_index, raw_stop, reason)`; entry is the close of that bar.
+* Detectors must be causal. `tests/test_strategies.py` checks every registered setup with a prefix-consistency test; a new setup is covered automatically.
+* Setups that are the same idea share a `group` so the confluence engine does not double count them.
+* Timestamps are UTC bar-open times.
+* After changes: run `pytest -q`, update README.md "working / not done" honestly, regenerate `docs/STRATEGIES.md` (snippet at the bottom of that file).

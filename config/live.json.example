@@ -1,0 +1,7 @@
+{
+  "_comment": "LOCKED. Copy to live.json and set VESTBOT_CONFIG only after every item in docs/LIVE_CHECKLIST.md is done.",
+  "profile": "live",
+  "symbols": [],
+  "feed": {"type": "csv", "dir": "data"},
+  "costs_verified": false
+}

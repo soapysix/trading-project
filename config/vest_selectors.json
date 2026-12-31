@@ -1,0 +1,9 @@
+{
+  "_comment": "Intentionally empty. Fill in by inspecting the normal, visible Vest trading page yourself, only after Vest confirms in writing that UI automation is allowed on your account. Do not guess.",
+  "trade_url": null, "logged_in_indicator": null, "blocked_indicator": null, "equity_value": null,
+  "instrument_search": null, "instrument_result": null, "side_long": null, "side_short": null,
+  "order_type_market": null, "order_type_limit": null, "quantity_input": null, "limit_price_input": null,
+  "stop_loss_input": null, "take_profit_input": null, "submit_order": null, "positions_rows": null,
+  "position_symbol": null, "position_side": null, "position_size": null, "position_entry": null,
+  "position_stop": null, "position_target": null, "position_close_button": null, "confirm_button": null
+}

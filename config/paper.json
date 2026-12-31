@@ -1,0 +1,21 @@
+{
+  "_comment": "Paper profile (default). Nothing here is a Vest specification. See docs/OPERATIONS.md.",
+  "profile": "paper",
+  "symbols": ["SIM-PERP"],
+  "timeframe": "5m",
+  "htf": "1h",
+  "feed": {"type": "synthetic", "seed": 7},
+  "poll_seconds": 15,
+  "paper_start_balance": null,
+  "risk": {"risk_per_trade": 0.005, "max_open_risk": 0.01, "max_daily_loss": 0.01, "max_positions": 2,
+           "max_consecutive_losses": 3, "max_leverage": 1.0},
+  "broker_limits": {"max_daily_loss": null, "max_leverage": null},
+  "costs": {"commission_bps": 0.0, "spread": 0.0, "slippage": 0.0, "funding_bps_per_8h": 0.0},
+  "costs_verified": false,
+  "enabled": null,
+  "rr": null,
+  "min_confluence": 1,
+  "require_htf_alignment": true,
+  "min_sample": 100,
+  "notifications": [{"type": "log"}, {"type": "file"}]
+}
