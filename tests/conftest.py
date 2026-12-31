@@ -30,7 +30,8 @@ def cfg(tmp_path, monkeypatch):
     monkeypatch.setenv("VESTBOT_HOME", str(tmp_path / "var"))
     return Config(symbols=["SIM-PERP"], feed={"type": "synthetic"}, paper_start_balance=10_000.0, history_bars=400,
                   enabled=["ict.liquidity_sweep", "trend.donchian", "mean_reversion.bollinger"],
-                  costs={"commission_bps": 1.0, "spread": 0.02, "slippage": 0.01}, notifications=[], require_htf_alignment=False)
+                  costs={"commission_bps": 1.0, "spread": 0.02, "slippage": 0.01}, notifications=[],
+                  risk={"max_consecutive_losses": 50, "max_total_drawdown": 0.5, "max_daily_loss": 0.2}, require_htf_alignment=False)
 
 
 def candles(rows, start="2026-01-05 00:00", freq="5min"):

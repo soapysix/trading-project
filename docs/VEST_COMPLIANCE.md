@@ -27,7 +27,7 @@ Read on 2026-12-31 from Vest's docs (docs.vestmarkets.com) and the Prop Trading 
 4. Do any "Program Rules" shown inside my account add automation, minimum-hold-time or order-frequency limits beyond the public pages?
 5. May the bot read displayed prices and positions automatically, even if it places no orders?
 6. May I run it from a server (VPS), or only from my own computer?
-7. Which account type and Max. Drawdown do I have, and does it carry a hard-breach Daily Loss Limit?
+7. For my $500 Instant account: is the floor fixed at $490 for the life of the account, on equity including unrealized P&L and funding, and is there really no daily loss limit?
 8. Are historical candles available as an export, and can I use them for backtesting?
 9. What are the tick size, minimum size, size step, initial margin ratio and liquidation cost for each market I trade?
 
@@ -35,7 +35,7 @@ Until 1 and 2 are answered "yes" in writing, an API ban must not be read as perm
 
 ## What this changes in the bot
 
-* `risk.max_total_drawdown` / `broker_limits.max_total_drawdown` with `risk.account_start`: new entries are refused when the floor is within two
-  full losses. **Set this to your account's real figure.** At 0.5% risk, a 4% instant account closes after about eight net losing trades.
-* The bot's 1% daily loss day runs on UTC, Vest's on 6 PM or 8 PM ET; keep the bot's limit well inside Vest's.
+* Configured for the owner's $500 Instant account: platform floor $490, own emergency stop $492.50, both labelled assumptions until confirmed
+  (docs/OPERATIONS.md, Risk settings).
+* The bot's daily limit is its own and runs on UTC; Vest publishes no hard daily limit for Instant accounts.
 * Not handled yet: Temporary Leverage Limits, holiday schedules, stock-split wind-downs, flattening before weekend locks.

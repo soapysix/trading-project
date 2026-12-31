@@ -136,11 +136,11 @@ def build(out_dir) -> Path:
 
     # 5 drawdown
     dd = ev.sort_values("oos_max_dd_r")
-    cols = {"symbol": "Instrument", "tf": "TF", "setup": "Setup", "oos_n": "OOS trades", "oos_max_dd_r": "Max DD R", "dd_pct": "approx. at 0.5% risk",
+    cols = {"symbol": "Instrument", "tf": "TF", "setup": "Setup", "oos_n": "OOS trades", "oos_max_dd_r": "Max DD R", "dd_pct": "approx. at 0.25% risk",
             "oos_max_consec_losses": "Max losing streak", "oos_exp_r": "OOS exp R", "final": "Verdict"}
-    dd = dd.assign(dd_pct=[f"{x * 0.5:.1f}%" for x in dd["oos_max_dd_r"]])
-    over = (dd["oos_max_dd_r"] > 10).mean() if len(dd) else 0
-    w("05_drawdown.md", "Drawdown comparison", f"{over:.0%} of tests drew down more than 10R (about 5% of equity at 0.5% risk) out of sample.\n\n## Smallest 25\n\n"
+    dd = dd.assign(dd_pct=[f"{x * 0.25:.1f}%" for x in dd["oos_max_dd_r"]])
+    over = (dd["oos_max_dd_r"] >= 6).mean() if len(dd) else 0
+    w("05_drawdown.md", "Drawdown comparison", f"{over:.0%} of tests drew down 6R or more out of sample. At 0.25% risk per trade 6R is the bot's $7.50 emergency stop on a $500 account.\n\n## Smallest 25\n\n"
       + md(dd.head(25), cols) + "\n## Largest 25\n\n" + md(dd.tail(25).iloc[::-1], cols))
 
     # 6 correlation

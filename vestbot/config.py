@@ -22,14 +22,52 @@ class ConfigError(Exception):
 
 @dataclass
 class RiskConfig:
-    risk_per_trade: float = 0.005      # 0.5% of equity
-    max_open_risk: float = 0.01        # combined open risk
-    max_daily_loss: float = 0.01
-    max_positions: int = 2
-    max_consecutive_losses: int = 3
+    risk_per_trade: float = 0.0025             # default budget per trade, fraction of current equity
+    max_risk_per_trade: float = 0.005          # absolute ceiling; no order may exceed it
+    max_open_risk: float = 0.005               # combined open risk
+    max_positions: int = 1
+    max_daily_loss: float | None = 0.005       # fraction of the day's starting equity (realized + unrealized)
+    max_daily_loss_money: float | None = None  # same, in money; the stricter of the two applies
+    max_consecutive_losses: int = 2
     max_leverage: float = 1.0
-    account_start: float | None = None         # starting capital the drawdown floor is measured from
-    max_total_drawdown: float | None = None    # e.g. 0.04; Vest closes a funded account permanently at this floor
+    funding_buffer_hours: float = 24.0         # funding for this holding time is reserved inside the risk budget
+    # drawdown: without account_start and a limit, no entry is allowed
+    account_start: float | None = None         # baseline the floors are measured from
+    max_total_drawdown: float | None = None    # platform limit, e.g. 0.02
+    internal_max_loss: float | None = None     # own emergency stop: cumulative loss in money from the baseline
+    drawdown_method: str = "static"            # only "static" is implemented
+    drawdown_confirmed: bool = False           # True only once checked against the real account
+
+    def validate(self):
+        if not 0 < self.risk_per_trade <= self.max_risk_per_trade:
+            raise ConfigError(f"risk_per_trade {self.risk_per_trade:.3%} must be positive and within the ceiling {self.max_risk_per_trade:.3%}")
+        if self.max_risk_per_trade > 0.005:
+            raise ConfigError("max_risk_per_trade may not exceed 0.5% of equity")
+        if self.max_positions < 1 or self.max_consecutive_losses < 1 or self.max_leverage <= 0:
+            raise ConfigError("max_positions, max_consecutive_losses and max_leverage must be positive")
+        pf, inf = self.platform_floor, self.internal_floor
+        if pf is not None and inf is not None and inf <= pf:
+            raise ConfigError(f"the internal floor {inf:.2f} must be above the platform floor {pf:.2f}")
+        return self
+
+    @property
+    def platform_floor(self) -> float | None:
+        if not self.account_start or self.max_total_drawdown is None:
+            return None
+        return self.account_start * (1 - self.max_total_drawdown)
+
+    @property
+    def internal_floor(self) -> float | None:
+        if not self.account_start or self.internal_max_loss is None:
+            return None
+        return self.account_start - self.internal_max_loss
+
+    @property
+    def floor(self) -> float | None:
+        """The strictest known floor, or None when drawdown information is missing or unusable."""
+        if self.platform_floor is None or self.drawdown_method != "static":
+            return None
+        return max(self.platform_floor, self.internal_floor or 0.0)
 
 
 @dataclass
@@ -104,6 +142,7 @@ class Config:
     history_bars: int = 1500
     paper_start_balance: float | None = None   # never guessed: must be set for monetary simulation
     risk: dict = field(default_factory=dict)
+    account: dict = field(default_factory=dict)         # descriptive: account type, sources of the limits
     broker_limits: dict = field(default_factory=dict)   # Vest's official limits once known; the stricter value wins
     costs: dict = field(default_factory=dict)
     costs_by_symbol: dict = field(default_factory=dict)   # research only: per-symbol overrides
@@ -142,13 +181,13 @@ class Config:
         bl = self.broker_limits
         # official broker limits, when stricter, override the provisional software limits
         if bl.get("max_daily_loss") is not None:
-            r.max_daily_loss = min(r.max_daily_loss, bl["max_daily_loss"])
+            r.max_daily_loss = min(r.max_daily_loss or 1.0, bl["max_daily_loss"])
         if bl.get("max_leverage") is not None:
             r.max_leverage = min(r.max_leverage, bl["max_leverage"])
         if bl.get("max_total_drawdown") is not None:
             r.max_total_drawdown = min(r.max_total_drawdown or 1.0, bl["max_total_drawdown"])
         r.account_start = r.account_start or self.paper_start_balance
-        return r
+        return r.validate()
 
     @property
     def cost_model(self) -> Costs:

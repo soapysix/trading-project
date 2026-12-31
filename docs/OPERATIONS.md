@@ -7,7 +7,8 @@
 | `symbols`, `timeframe`, `htf` | What to watch; `htf` is the higher timeframe used for bias. Timeframes: 1m 5m 15m 30m 1h 4h 1d. |
 | `feed` | `{"type": "csv", "dir": "data"}` reads `data/<SYMBOL>_<tf>.csv`, re-read every poll. `{"type": "synthetic"}` is a random walk for software testing only. |
 | `paper_start_balance` | Required for paper trading. Never guessed. |
-| `risk` | Provisional safeguards: per-trade risk, open risk, daily loss, positions, loss streak, leverage. |
+| `account` | Description of the account and where its limits come from (information only). |
+| `risk` | The bot's own limits. See "Risk settings" below. |
 | `broker_limits` | Vest's official limits once you know them; the stricter value wins. Set `max_total_drawdown` (e.g. 0.04) to your account's floor. |
 | `costs`, `costs_verified` | Commission (bps per side), spread and slippage (price units), funding (bps per 8h). |
 | `enabled` | Initial setups/families (`null` = all implemented non-experimental). Afterwards use `bot strategy enable/disable`. |
@@ -19,6 +20,31 @@
 Environment: `VESTBOT_CONFIG` (config file), `VESTBOT_HOME` (state directory, default `var/`). Secrets such as a webhook URL go in
 environment variables only; `.env` is git-ignored and values of secret-looking variables are redacted from logs and notifications.
 
+## Risk settings (shipped: $500 Vest Instant Funded)
+
+| Setting | Key | Value | At $500 |
+|---|---|---|---|
+| Default risk per trade | `risk_per_trade` | 0.25% of current equity | $1.25 |
+| Ceiling per trade | `max_risk_per_trade` | 0.5% (the code refuses a higher value) | $2.50 |
+| Combined open risk | `max_open_risk` | 0.5% | $2.50 |
+| Open positions | `max_positions` | 1 | |
+| Daily loss, realized + unrealized | `max_daily_loss_money` | $2.50, resets 00:00 UTC | $2.50 |
+| Losing streak | `max_consecutive_losses` | 2, then paused until `bot resume --reviewed` | |
+| Emergency stop | `internal_max_loss` | $7.50 below the $500 baseline | $492.50 |
+| Platform floor | `broker_limits.max_total_drawdown` | 2% static | $490.00 |
+| Leverage | `max_leverage` | 1x | |
+
+**The $490 and $492.50 floors are ASSUMPTIONS until checked on your account.** Vest's Loss Limits page describes a fixed floor from starting
+capital, tested against equity including unrealized P&L, and no hard daily limit on Instant accounts. After confirming this in your account, set
+`drawdown_confirmed` to `true`; live mode would refuse entries without it. Any `drawdown_method` other than `static` blocks trading.
+
+* Equity includes open P&L and the cost of closing. If a position cannot be priced, equity is unknown and entries are refused.
+* Size = budget / loss per unit. Loss per unit = stop distance (rounded up to whole ticks) + taker fees + spread + slippage + 24 hours of funding,
+  times the contract multiplier. Tick value must agree with tick size and multiplier. An unknown minimum order size is a rejection.
+* An entry is also refused if losing it in full would break the daily limit or the safety floor. So trading stops slightly before the limits.
+* The daily stop stays on for the rest of the UTC day even if equity recovers. At the emergency floor the kill switch engages and open positions are closed.
+* These checks run on closed candles. A price gap can lose more than the planned risk; the stop-loss limits normal losses, not gaps.
+
 ## Commands
 
 | Command | Does |
@@ -27,7 +53,7 @@ environment variables only; `.env` is git-ignored and values of secret-looking v
 | `bot stop` | Graceful stop. |
 | `bot status`, `bot health` | State and health checks (`health` exits 1 on failure). |
 | `bot kill [reason]`, `bot unkill` | Emergency stop of all new entries; persists across restarts. |
-| `bot pause`, `bot resume` | Stop/allow new entries; `resume` also clears a 3-loss pause. |
+| `bot pause`, `bot resume` | Stop/allow new entries; after a losing streak `resume` needs `--reviewed`. |
 | `bot strategies [--all]`, `bot strategy enable|disable <family or setup>` | List and toggle setups. The running service picks changes up on the next candle. |
 | `bot signals`, `bot positions`, `bot risk`, `bot report` | Recent signals, open positions, exposure vs limits, recorded performance. |
 | `bot backtest -s <spec> [--data FILE] [--rr 2] [--breakdown] [--htf-filter] [--breakeven R] [--trail-atr K] [--partial R]` | Independent backtest per setup; CSV saved in `reports/`. |

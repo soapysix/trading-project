@@ -1,0 +1,399 @@
+{
+ "classification": "COMPARABLE_EXTERNAL",
+ "costs": {
+  "BINANCE-BTCUSDT": {
+   "commission_bps": 1.0,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 1.0,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-ETHUSDT": {
+   "commission_bps": 1.0,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 1.0,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-SOLUSDT": {
+   "commission_bps": 1.0,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 1.0,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-HYPEUSDT": {
+   "commission_bps": 1.0,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 1.0,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-ZECUSDT": {
+   "commission_bps": 1.0,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 1.0,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-XAUUSDT": {
+   "commission_bps": 0.25,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 0.4566,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-XAGUSDT": {
+   "commission_bps": 0.25,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 0.4566,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-XPTUSDT": {
+   "commission_bps": 0.25,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 0.4566,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-COPPERUSDT": {
+   "commission_bps": 0.25,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 0.4566,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-CLUSDT": {
+   "commission_bps": 0.25,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 0.4566,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-BZUSDT": {
+   "commission_bps": 0.25,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 0.4566,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-NATGASUSDT": {
+   "commission_bps": 0.25,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 0.4566,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-SPYUSDT": {
+   "commission_bps": 1.0,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 0.4566,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-QQQUSDT": {
+   "commission_bps": 1.0,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 0.4566,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-AAPLUSDT": {
+   "commission_bps": 1.0,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 0.4566,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-AMZNUSDT": {
+   "commission_bps": 1.0,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 0.4566,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-AMDUSDT": {
+   "commission_bps": 1.0,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 0.4566,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-TSLAUSDT": {
+   "commission_bps": 1.0,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 0.4566,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-NVDAUSDT": {
+   "commission_bps": 1.0,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 0.4566,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-MSFTUSDT": {
+   "commission_bps": 1.0,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 0.4566,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-METAUSDT": {
+   "commission_bps": 1.0,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 0.4566,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-GOOGLUSDT": {
+   "commission_bps": 1.0,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 0.4566,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-INTCUSDT": {
+   "commission_bps": 1.0,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 0.4566,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-MUUSDT": {
+   "commission_bps": 1.0,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 0.4566,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-PLTRUSDT": {
+   "commission_bps": 1.0,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 0.4566,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-COINUSDT": {
+   "commission_bps": 1.0,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 0.4566,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-MSTRUSDT": {
+   "commission_bps": 1.0,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 0.4566,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-HOODUSDT": {
+   "commission_bps": 1.0,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 0.4566,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-TSMUSDT": {
+   "commission_bps": 1.0,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 0.4566,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-SNDKUSDT": {
+   "commission_bps": 1.0,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 0.4566,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-EWYUSDT": {
+   "commission_bps": 1.0,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 0.4566,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-ASTSUSDT": {
+   "commission_bps": 1.0,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 0.4566,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-AVGOUSDT": {
+   "commission_bps": 1.0,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 0.4566,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-BABAUSDT": {
+   "commission_bps": 1.0,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 0.4566,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-COSTUSDT": {
+   "commission_bps": 1.0,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 0.4566,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-CRWVUSDT": {
+   "commission_bps": 1.0,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 0.4566,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-HIMSUSDT": {
+   "commission_bps": 1.0,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 0.4566,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-IRENUSDT": {
+   "commission_bps": 1.0,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 0.4566,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-IWMUSDT": {
+   "commission_bps": 1.0,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 0.4566,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-LLYUSDT": {
+   "commission_bps": 1.0,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 0.4566,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-NBISUSDT": {
+   "commission_bps": 1.0,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 0.4566,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-NFLXUSDT": {
+   "commission_bps": 1.0,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 0.4566,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-NOWUSDT": {
+   "commission_bps": 1.0,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 0.4566,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-ORCLUSDT": {
+   "commission_bps": 1.0,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 0.4566,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-SMHUSDT": {
+   "commission_bps": 1.0,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 0.4566,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  },
+  "BINANCE-SPCXUSDT": {
+   "commission_bps": 1.0,
+   "spread": 0.0,
+   "slippage": 0.0,
+   "funding_bps_per_8h": 0.4566,
+   "spread_bps": 1.0,
+   "slippage_bps": 1.0
+  }
+ },
+ "errors": [],
+ "min_sample": 100,
+ "seg_min": 30,
+ "split": "60/20/20",
+ "rr_grid": [
+  0.5,
+  0.75,
+  1.0,
+  1.25,
+  1.5,
+  1.75,
+  2.0,
+  2.25,
+  2.5,
+  2.75,
+  3.0,
+  3.25,
+  3.5,
+  3.75,
+  4.0,
+  4.25,
+  4.5,
+  4.75,
+  5.0
+ ],
+ "setups": 63
+}

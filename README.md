@@ -13,12 +13,12 @@ requirements in [docs/LIVE_CHECKLIST.md](docs/LIVE_CHECKLIST.md) are met.
 | Strategy engine | 63 setups with mathematical definitions across ICT, SMC, Wyckoff, VSA, price action, trend, mean reversion, breakout/session, Fibonacci. Every one is tested for look-ahead/repainting. |
 | Backtester | Event-driven, next-bar-open fills, stop-first on ambiguous bars, gaps, commission/spread/slippage/funding, break-even, trailing, partial exits. |
 | Optimisation | R:R sweep 0.5R-5R, chronological train/validation/out-of-sample split, walk-forward, minimum sample size, overfit rejection. |
-| Risk | 0.5% per trade sized from stop distance + costs + contract multiplier; 1% open risk; 1% daily loss; 2 positions; pause after 3 losses; 1x leverage cap; kill switch; no duplicates or averaging down. |
+| Risk | Set for a $500 Vest Instant account: 0.25% per trade (0.5% ceiling) including costs, one position, $2.50 daily loss, pause after 2 losses, emergency stop at $492.50, 1x leverage, kill switch; no duplicates or averaging down. |
 | Execution | Verified order state machine, emergency recovery, local paper broker, restart reconciliation. |
 | Service | 24/7 loop, heartbeat, health checks, stale-data and disconnect handling, graceful shutdown, launchd files. |
 | CLI | start/stop/status/health/strategies/signals/positions/risk/report/backtest/optimize/compare/kill and more. |
 | Real-data research | CSV importer with format/zone detection and quality checks, classified data registry, per-instrument fee registry, full validation pipeline with eight reports. |
-| Tests | 119 automated tests (`pytest`). |
+| Tests | 132 automated tests (`pytest`). |
 
 ## What is NOT done, and why
 
@@ -33,7 +33,7 @@ requirements in [docs/LIVE_CHECKLIST.md](docs/LIVE_CHECKLIST.md) are met.
   Tick size, minimum size, size step, spread, margin ratios, FX hours and liquidation cost are not published there and stay `null`.
 * **Vest does not offer API trading on funded accounts, and its terms neither allow nor ban browser bots.** Open questions for Vest:
   [docs/VEST_COMPLIANCE.md](docs/VEST_COMPLIANCE.md).
-* **Account balance is unknown.** Set `paper_start_balance` yourself; the bot refuses to guess.
+* **The drawdown floors ($490 platform, $492.50 internal) are assumptions** until checked on the real account.
 * **57 listed concepts are not implemented** (`bot strategies --all`): order flow and SMT/pairs need data that candles cannot
   provide; market profile, Elliott, harmonics, Gann and several patterns have no formal rules written yet.
 * **macOS launchd install was written but not run** (built on Linux).
@@ -47,7 +47,7 @@ pip install -e ".[dev]"
 pytest
 ```
 
-Edit `config/paper.json`: set `paper_start_balance`, your symbols, costs and feed. Then:
+Edit `config/paper.json`: set your symbols, costs and feed (it ships on simulated data). Then:
 
 ```bash
 bot strategies

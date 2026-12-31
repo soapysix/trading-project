@@ -132,6 +132,9 @@ class Bot:
         if "conn" in self._flags or not self.store.get("entries_enabled", False):
             self._clear("conn")
             self.reconcile()
+        eq = self.safe_equity()
+        if eq is not None:
+            self.risk.day_start_equity(eq, now)      # fix the day's baseline before anything moves
         for sym in self.cfg.symbols:
             try:
                 self.process_symbol(sym, now)
@@ -162,6 +165,7 @@ class Bot:
             self._clear(("stale", sym))
         if new.empty:
             return
+        self.protect_account(now)
         self.store.set(f"last_bar:{sym}", str(df.index[-1]))
         if self.risk.killed:
             return
@@ -179,8 +183,8 @@ class Bot:
             ok, why = confluence.decide(o, cfg.min_confluence, cfg.require_htf_alignment)
             sig = o.primary
             if ok:
-                dec = self.risk.check(sig, self.instruments.get(sym), self.broker.equity(), self.costs, now,
-                                      data_ok=q.ok, live=self.broker.live)
+                dec = self.risk.check(sig, self.instruments.get(sym), self.safe_equity(), self.costs, now,
+                                      data_ok=q.ok, live=self.broker.live, rr=o.rr)
                 ok, why = dec.approved, "; ".join(dec.reasons + dec.notes) or "ok"
             fresh = self.store.add_signal(sig.to_dict() | {"target": o.target}, "taken" if ok else "skipped", why, now)
             if not fresh:
@@ -201,15 +205,36 @@ class Bot:
                     self.store.add_event(t["trade_id"], S.CLOSED.value, "position no longer shown by broker; P&L must be read from Vest")
                     self.notifier.send("trade_closed", f"{sym}: position closed at broker (stop or target)")
 
+    def safe_equity(self):
+        try:
+            return self.broker.equity()
+        except Exception as e:
+            log.error("equity could not be read: %s", e)
+            return None
+
+    def protect_account(self, now):
+        """Account-level stops on realized + unrealized equity; flattens at the emergency floor."""
+        eq = self.safe_equity()
+        paused = self.store.get("paused")
+        act = self.risk.monitor(eq, now)
+        if act["emergency"]:
+            self._once("emergency", "emergency_stop", f"EMERGENCY DRAWDOWN STOP: equity {eq:.2f}, safety floor {self.risk.cfg.floor:.2f}. "
+                                                      "Kill switch on, closing open positions.", "critical")
+            self.engine.flatten_all("emergency drawdown stop")
+        if act["daily_stop"]:
+            self._once(("daily", str(now.date())), "daily_loss_limit", f"daily loss limit reached (equity {eq if eq is None else round(eq, 2)}): "
+                                                                       "no new entries until 00:00 UTC", "critical")
+        if self.store.get("paused") and not paused:
+            self.notifier.send("paused", self.store.get("paused"), "warning")
+
     def daily_housekeeping(self, now):
-        eq = self.broker.equity()
+        self.protect_account(now)
+        eq = self.safe_equity()
         if eq is None:
             return
-        start = self.risk.day_start_equity(eq, now)
-        pnl = self.risk.daily_pnl(now)
-        lim = self.risk.cfg.max_daily_loss * start
-        if pnl <= -0.5 * lim:
-            self._once(("dd", str(now.date())), "drawdown_warning", f"daily P&L {pnl:+.2f} is past half of the daily loss limit ({-lim:.2f})")
+        loss, lim = self.risk.daily_loss(eq, now), self.risk.daily_limit(eq, now)
+        if loss >= 0.5 * lim:
+            self._once(("dd", str(now.date())), "drawdown_warning", f"today's loss {loss:.2f} is past half of the daily limit ({lim:.2f})")
         day = str(now.date())
         prev = self.store.get("summary_date")
         if prev != day:

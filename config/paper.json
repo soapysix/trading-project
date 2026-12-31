@@ -1,21 +1,63 @@
 {
-  "_comment": "Paper profile (default). Nothing here is a Vest specification. See docs/OPERATIONS.md.",
+  "_comment": "Paper profile for a $500 Vest Instant Funded account. LIVE EXECUTION IS DISABLED. Default feed is a simulated random walk; costs are assumptions for that simulated instrument. See docs/OPERATIONS.md.",
   "profile": "paper",
-  "symbols": ["SIM-PERP"],
+  "symbols": [
+    "SIM-PERP"
+  ],
   "timeframe": "5m",
   "htf": "1h",
-  "feed": {"type": "synthetic", "seed": 7},
+  "feed": {
+    "type": "synthetic",
+    "seed": 7
+  },
   "poll_seconds": 15,
-  "paper_start_balance": null,
-  "risk": {"risk_per_trade": 0.005, "max_open_risk": 0.01, "max_daily_loss": 0.01, "max_positions": 2,
-           "max_consecutive_losses": 3, "max_leverage": 1.0},
-  "broker_limits": {"max_daily_loss": null, "max_leverage": null},
-  "costs": {"commission_bps": 0.0, "spread": 0.0, "slippage": 0.0, "funding_bps_per_8h": 0.0},
+  "paper_start_balance": 500.0,
+  "risk": {
+    "risk_per_trade": 0.0025,
+    "max_risk_per_trade": 0.005,
+    "max_open_risk": 0.005,
+    "max_positions": 1,
+    "max_daily_loss": null,
+    "max_daily_loss_money": 2.5,
+    "max_consecutive_losses": 2,
+    "max_leverage": 1.0,
+    "funding_buffer_hours": 24,
+    "account_start": 500.0,
+    "internal_max_loss": 7.5,
+    "drawdown_method": "static",
+    "drawdown_confirmed": false
+  },
+  "broker_limits": {
+    "max_total_drawdown": 0.02,
+    "max_daily_loss": null,
+    "max_leverage": null
+  },
+  "costs": {
+    "commission_bps": 1.0,
+    "spread_bps": 1.0,
+    "slippage_bps": 1.0,
+    "funding_bps_per_8h": 1.0
+  },
   "costs_verified": false,
   "enabled": null,
   "rr": null,
   "min_confluence": 1,
   "require_htf_alignment": true,
   "min_sample": 100,
-  "notifications": [{"type": "log"}, {"type": "file"}]
+  "notifications": [
+    {
+      "type": "log"
+    },
+    {
+      "type": "file"
+    }
+  ],
+  "account": {
+    "type": "Vest Instant Funded",
+    "currency": "USD",
+    "starting_balance": 500.0,
+    "max_drawdown_amount": 10.0,
+    "mandatory_daily_loss_limit": null,
+    "drawdown_status": "ASSUMPTION until checked on the account itself. docs.vestmarkets.com/vest-capital/loss-limits (read 2026-12-31) describes a fixed floor from starting capital that never moves ($490 for the $500 Instant account), tested against equity including unrealized P&L."
+  }
 }

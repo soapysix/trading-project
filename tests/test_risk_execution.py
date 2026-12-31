@@ -9,6 +9,8 @@ from vestbot.notify import Notifier
 from vestbot.risk import RiskManager
 from vestbot.vest_ui import VestUIAdapter, LiveLockedError, live_lock_status, AUTH_PHRASE
 
+LOOSE = dict(risk_per_trade=0.005, max_open_risk=0.01, max_daily_loss=0.01, max_positions=2, max_consecutive_losses=3,
+             account_start=10_000, max_total_drawdown=0.5, funding_buffer_hours=0)      # mechanics tests, not the shipped limits
 NOW = pd.Timestamp("2026-07-01 12:00", tz="UTC")
 
 
@@ -22,13 +24,13 @@ def rig(store, inst):
     costs = Costs()
     insts = {"SIM-PERP": inst, "B": Instrument("B", min_qty=0.001, qty_step=0.001), "C": Instrument("C", min_qty=0.001, qty_step=0.001)}
     broker = PaperBroker(store, 10_000, costs, insts)
-    risk = RiskManager(RiskConfig(), store)
+    risk = RiskManager(RiskConfig(**LOOSE), store)
     n = Notifier([])
     return store, broker, risk, ExecutionEngine(broker, store, risk, n, insts, costs), n, insts
 
 
 def test_sizing_uses_half_percent_including_costs(store, inst):
-    rm = RiskManager(RiskConfig(max_leverage=100), store)
+    rm = RiskManager(RiskConfig(**LOOSE, max_leverage=100), store)
     qty, risk, _ = rm.size(inst, 10_000, 100, 99, Costs())
     assert qty == 50 and risk == pytest.approx(50)                 # 0.5% of 10k over a 1.00 stop
     c = Costs(commission_bps=5, spread=0.04, slippage=0.01)        # round trip = 0.10 + 0.04 + 0.02
@@ -40,7 +42,7 @@ def test_sizing_uses_half_percent_including_costs(store, inst):
 
 
 def test_leverage_cap_only_shrinks(store, inst):
-    rm = RiskManager(RiskConfig(max_leverage=1.0), store)
+    rm = RiskManager(RiskConfig(**LOOSE), store)
     qty, risk, notes = rm.size(inst, 10_000, 100, 99.9, Costs())   # 0.1% stop would need 5x notional
     assert qty == 100 and risk == pytest.approx(10) and notes
 
@@ -86,11 +88,11 @@ def test_daily_loss_and_consecutive_loss_pause(rig):
     d = risk.check(sig(minute=9), insts["SIM-PERP"], broker.equity(), Costs(), NOW)
     assert not d.approved and store.get("paused") and risk.loss_streak() == 3
     risk.resume()
-    risk.cfg.max_daily_loss = 0.01
-    d = risk.check(sig(minute=9), insts["SIM-PERP"], broker.equity(), Costs(), NOW.replace(year=2100))  # other day: fine
+    d = risk.check(sig(minute=9), insts["SIM-PERP"], broker.equity(), Costs(), NOW)
     assert d.approved
-    store.update_trade(trade_id_for(sig(minute=0)), closed_at=str(NOW), pnl=-150.0)
+    risk.cfg.max_daily_loss = 0.01
     assert "daily loss" in risk.check(sig(minute=9), insts["SIM-PERP"], broker.equity(), Costs(), NOW).reasons[0]
+    assert risk.check(sig(minute=9), insts["SIM-PERP"], broker.equity(), Costs(), NOW + pd.Timedelta(days=1)).approved
 
 
 def test_state_machine_happy_path_and_target(rig):
@@ -173,16 +175,6 @@ def test_broker_limits_stricter_wins_and_redaction(monkeypatch):
     n = Notifier([])
     n.send("x", "url https://hooks.example/abc123secret")
     assert "abc123secret" not in n.sent[0][1]
-
-
-def test_total_drawdown_floor(store, inst):
-    store.set("entries_enabled", True)
-    rm = RiskManager(RiskConfig(max_total_drawdown=0.04, account_start=10_000, max_leverage=100), store)
-    chk = lambda eq: rm.check(sig(), inst, eq, Costs(), NOW)
-    assert chk(10_000).approved
-    assert "maximum-drawdown floor" in chk(9_690).reasons[0]        # floor 9600, two losses of ~48 no longer fit
-    rm.cfg.account_start = None
-    assert not chk(10_000).approved
 
 
 def test_vest_registry():

@@ -11,7 +11,7 @@ Python trading bot for Vest Markets perpetuals. Paper mode works; live mode is l
 * Trading decisions are deterministic Python. No LLM calls at runtime.
 * Never call Binance or other external data Vest data. Every dataset needs an entry in `config/data_registry.json`; classes are never ranked together.
 * Fees come from `config/fees.json` per instrument and order type. Market orders pay taker; the 0 bps maker fee never applies to them.
-* Risk defaults (0.5% per trade, 1% open, 1% daily, 2 positions, 3-loss pause, 1x leverage) are not to be loosened without being asked.
+* Risk limits in `config/paper.json` ($500 account: 0.25% default / 0.5% ceiling per trade, 0.5% open, 1 position, $2.50 daily, 2-loss pause, $492.50 emergency floor, 1x) are not to be loosened without being asked. Drawdown floors stay labelled ASSUMPTION until the owner confirms them.
 * A setup is "implemented" only with a mathematical definition, a real detector and a passing causality test. Otherwise register it with `stub()`.
 
 ## Commands

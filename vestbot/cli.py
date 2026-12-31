@@ -139,12 +139,23 @@ def pause():
 
 
 @main.command()
-def resume():
-    """Resume entries after a pause or a consecutive-loss stop."""
-    _, store = ctx_objs()
-    store.set("paused", None)
-    store.set("streak_reset_at", str(now_utc()))
+@click.option("--reviewed", is_flag=True, help="confirm you reviewed the losing trades (required after a losing streak)")
+def resume(reviewed):
+    """Resume entries after a pause. A losing-streak pause needs --reviewed."""
+    from .risk import RiskManager
+    cfg, store = ctx_objs()
+    rm = RiskManager(cfg.risk_config, store)
+    if rm.loss_streak() >= rm.cfg.max_consecutive_losses and not reviewed:
+        table([{k: t[k] for k in ("closed_at", "instrument", "direction", "setup", "entry", "stop", "exit_price", "pnl", "r")}
+               for t in store.closed_trades()[-rm.loss_streak():]])
+        raise click.ClickException("paused after consecutive losses: review the trades above, then run `bot resume --reviewed`")
+    rm.resume()
     click.echo("entries resumed; loss streak counter reset")
+
+
+def paper_equity(cfg, store):
+    from .execution import PaperBroker
+    return PaperBroker(store, cfg.paper_start_balance, cfg.cost_model, cfg.instruments()).equity() if cfg.paper_start_balance else None
 
 
 def health_report(cfg, store):
@@ -184,7 +195,8 @@ def status():
     for name, ok, detail in health_report(cfg, store):
         click.secho(f"  {'OK  ' if ok else 'FAIL'} {name:<18} {detail}", fg="green" if ok else "red")
     if cfg.paper_start_balance:
-        click.echo(f"  paper equity: {cfg.paper_start_balance + store.get('paper_realized', 0.0):.2f} (start {cfg.paper_start_balance:.2f})")
+        eq = paper_equity(cfg, store)
+        click.echo(f"  paper equity: {'cannot be priced' if eq is None else f'{eq:.2f}'} (start {cfg.paper_start_balance:.2f})")
     else:
         click.echo("  paper equity: not configured (set paper_start_balance; the balance is never guessed)")
     click.echo(f"  open trades: {len(store.open_trades())}   enabled setups: {len(store.get('enabled') or [])}")
@@ -270,22 +282,32 @@ def positions():
 
 @main.command()
 def risk():
-    """Risk limits and current exposure."""
+    """Risk limits, drawdown floors and current exposure."""
     cfg, store = ctx_objs()
     from .risk import RiskManager
-    rm, c = RiskManager(cfg.risk_config, store), cfg.risk_config
-    eq = cfg.paper_start_balance + store.get("paper_realized", 0.0) if cfg.paper_start_balance else None
+    c = cfg.risk_config
+    rm, now, eq = RiskManager(c, store), now_utc(), paper_equity(cfg, store)
     open_ = store.open_trades()
     orisk = sum(t["risk_money"] or 0 for t in open_)
-    pct = lambda x: f"{x / eq:.2%}" if eq else "n/a (equity unknown)"
-    table([{"limit": "risk per trade", "setting": f"{c.risk_per_trade:.2%}", "current": f"budget {eq * c.risk_per_trade:.2f}" if eq else "equity unknown"},
-           {"limit": "combined open risk", "setting": f"{c.max_open_risk:.2%}", "current": f"{orisk:.2f} = {pct(orisk)}"},
-           {"limit": "daily loss", "setting": f"{c.max_daily_loss:.2%}", "current": f"today {rm.daily_pnl(now_utc()):+.2f}"},
-           {"limit": "simultaneous positions", "setting": str(c.max_positions), "current": str(len(open_))},
-           {"limit": "consecutive losses", "setting": str(c.max_consecutive_losses), "current": str(rm.loss_streak())},
-           {"limit": "max leverage", "setting": f"{c.max_leverage:g}x", "current": ""},
-           {"limit": "kill switch", "setting": "", "current": "ON" if rm.killed else "off"}])
-    click.echo("\nProvisional software safeguards, not Vest's official rules. Put Vest's limits in `broker_limits`; the stricter value wins.")
+    m = lambda x: f"${x:.2f}" if x is not None else "unknown"
+    of = lambda f: m(eq * f) if eq else "equity unknown"
+    if cfg.account:
+        click.secho(f"account: {cfg.account.get('type', '?')}, baseline {m(c.account_start)}", bold=True)
+    start = store.get(f"day_start_equity:{now.date()}")
+    lims = [x for x in (c.max_daily_loss_money, c.max_daily_loss * (start or eq) if c.max_daily_loss is not None and (start or eq) else None) if x is not None]
+    label = "confirmed" if c.drawdown_confirmed else "ASSUMPTION - not verified on your account"
+    table([{"limit": "current equity", "setting": "", "now": m(eq)},
+           {"limit": "default risk per trade", "setting": f"{c.risk_per_trade:.2%}", "now": of(c.risk_per_trade)},
+           {"limit": "risk ceiling per trade", "setting": f"{c.max_risk_per_trade:.2%}", "now": of(c.max_risk_per_trade)},
+           {"limit": "combined open risk", "setting": f"{c.max_open_risk:.2%} = {of(c.max_open_risk)}", "now": f"${orisk:.2f} open"},
+           {"limit": "open positions", "setting": str(c.max_positions), "now": str(len(open_))},
+           {"limit": "daily loss (UTC day)", "setting": m(min(lims)) if lims else "none", "now": f"${start - eq:.2f} lost today" if start and eq else "no day started"},
+           {"limit": "consecutive losses", "setting": str(c.max_consecutive_losses), "now": str(rm.loss_streak())},
+           {"limit": "leverage", "setting": f"{c.max_leverage:g}x", "now": ""},
+           {"limit": "internal safety floor", "setting": m(c.internal_floor), "now": label},
+           {"limit": "platform floor", "setting": m(c.platform_floor), "now": f"{label} ({c.drawdown_method})"},
+           {"limit": "kill switch", "setting": "", "now": "ON: " + str(store.get("kill_reason")) if rm.killed else "off"}])
+    click.echo("\nThe bot's limits are independent safeguards, stricter than Vest's published rules.")
 
 
 @main.command()

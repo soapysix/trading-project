@@ -32,17 +32,17 @@ def test_paper_bot_runs_end_to_end(cfg):
     for _ in range(400):
         bot.tick()
         clock.t += pd.Timedelta(minutes=5)
-        assert len(bot.store.open_trades()) <= 2
+        assert len(bot.store.open_trades()) <= 1
     trades = bot.store.q("SELECT * FROM trades")
     closed = [t for t in trades if t["state"] == "CLOSED"]
     assert len(closed) >= 3, "expected the paper loop to open and close trades"
     for t in closed:
         assert t["exit_reason"] in ("stop", "target") and t["pnl"] is not None
-        assert t["risk_money"] <= 0.005 * 10_500        # never above 0.5% of equity
+        assert t["risk_money"] <= 0.0025 * 10_500       # never above the default 0.25% of equity
         states = [e["state"] for e in bot.store.events(t["trade_id"])]
         assert states.index("STOP_LOSS_VERIFIED") < states.index("POSITION_MONITORING") < states.index("CLOSED")
     realized = sum(t["pnl"] for t in trades if t["pnl"] is not None)
-    assert bot.broker.equity() == pytest.approx(10_000 + realized)
+    assert bot.broker.balance() == pytest.approx(10_000 + realized)
     sigs = bot.store.q("SELECT outcome, count(*) n FROM signals GROUP BY outcome")
     assert {s["outcome"] for s in sigs} <= {"taken", "skipped"}
     assert any(e == "signal" for e, _ in bot.notifier.sent) and any(e == "trade_closed" for e, _ in bot.notifier.sent)
