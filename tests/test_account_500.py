@@ -52,7 +52,7 @@ def test_shipped_settings(cfg):
     assert cfg.paper_start_balance == c.account_start == 500 and cfg.profile == "paper"
     assert (c.risk_per_trade, c.max_risk_per_trade, c.max_open_risk, c.max_positions) == (0.0025, 0.005, 0.005, 1)
     assert (c.max_daily_loss_money, c.max_consecutive_losses, c.max_leverage) == (2.5, 2, 1.0)
-    assert not c.drawdown_confirmed and "ASSUMPTION" in cfg.account["drawdown_status"]
+    assert not c.drawdown_confirmed and cfg.account["drawdown_status"].startswith("UNVERIFIED")
     assert live_lock_status(cfg)                                     # live stays locked
 
 

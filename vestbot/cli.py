@@ -295,7 +295,7 @@ def risk():
         click.secho(f"account: {cfg.account.get('type', '?')}, baseline {m(c.account_start)}", bold=True)
     start = store.get(f"day_start_equity:{now.date()}")
     lims = [x for x in (c.max_daily_loss_money, c.max_daily_loss * (start or eq) if c.max_daily_loss is not None and (start or eq) else None) if x is not None]
-    label = "confirmed" if c.drawdown_confirmed else "ASSUMPTION - not verified on your account"
+    label = "confirmed" if c.drawdown_confirmed else "UNVERIFIED (fixed or trailing not confirmed)"
     table([{"limit": "current equity", "setting": "", "now": m(eq)},
            {"limit": "default risk per trade", "setting": f"{c.risk_per_trade:.2%}", "now": of(c.risk_per_trade)},
            {"limit": "risk ceiling per trade", "setting": f"{c.max_risk_per_trade:.2%}", "now": of(c.max_risk_per_trade)},
@@ -304,8 +304,8 @@ def risk():
            {"limit": "daily loss (UTC day)", "setting": m(min(lims)) if lims else "none", "now": f"${start - eq:.2f} lost today" if start and eq else "no day started"},
            {"limit": "consecutive losses", "setting": str(c.max_consecutive_losses), "now": str(rm.loss_streak())},
            {"limit": "leverage", "setting": f"{c.max_leverage:g}x", "now": ""},
-           {"limit": "internal safety floor", "setting": m(c.internal_floor), "now": label},
-           {"limit": "platform floor", "setting": m(c.platform_floor), "now": f"{label} ({c.drawdown_method})"},
+           {"limit": "internal safety floor", "setting": m(c.internal_floor), "now": "provisional assumption, not a Vest rule"},
+           {"limit": "platform floor", "setting": m(c.platform_floor), "now": f"{label}; {c.drawdown_method} assumed" if not c.drawdown_confirmed else label},
            {"limit": "kill switch", "setting": "", "now": "ON: " + str(store.get("kill_reason")) if rm.killed else "off"}])
     click.echo("\nThe bot's limits are independent safeguards, stricter than Vest's published rules.")
 

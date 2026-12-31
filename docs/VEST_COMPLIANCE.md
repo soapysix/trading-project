@@ -35,7 +35,7 @@ Until 1 and 2 are answered "yes" in writing, an API ban must not be read as perm
 
 ## What this changes in the bot
 
-* Configured for the owner's $500 Instant account: platform floor $490, own emergency stop $492.50, both labelled assumptions until confirmed
+* Configured for the owner's $500 Instant account: platform floor $490 (**UNVERIFIED**: fixed or trailing not confirmed), own emergency stop $492.50 (provisional assumption)
   (docs/OPERATIONS.md, Risk settings).
 * The bot's daily limit is its own and runs on UTC; Vest publishes no hard daily limit for Instant accounts.
 * Not handled yet: Temporary Leverage Limits, holiday schedules, stock-split wind-downs, flattening before weekend locks.

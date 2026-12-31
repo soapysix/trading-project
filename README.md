@@ -18,13 +18,15 @@ requirements in [docs/LIVE_CHECKLIST.md](docs/LIVE_CHECKLIST.md) are met.
 | Service | 24/7 loop, heartbeat, health checks, stale-data and disconnect handling, graceful shutdown, launchd files. |
 | CLI | start/stop/status/health/strategies/signals/positions/risk/report/backtest/optimize/compare/kill and more. |
 | Real-data research | CSV importer with format/zone detection and quality checks, classified data registry, per-instrument fee registry, full validation pipeline with eight reports. |
-| Tests | 132 automated tests (`pytest`). |
+| Tests | 134 automated tests (`pytest`). |
 
 ## What is NOT done, and why
 
 * **No Vest price history.** Research runs on Binance futures candles for 46 contracts that share an underlying with a Vest market
   (`COMPARABLE_EXTERNAL`, never presented as Vest data). FX and index markets have no data. See [docs/DATA.md](docs/DATA.md) and
   [docs/COVERAGE_AND_FEES.md](docs/COVERAGE_AND_FEES.md). Results: [docs/reports](docs/reports).
+* **No profitable strategy has been found.** Entries do little better than random timing and costs exceed what they earn. See the
+  [diagnostic report](docs/reports/2026-12-31/diagnostics/DIAGNOSTIC_REPORT.md). Nothing is approved for live trading.
 * **Live data source for 24/7 operation is undecided.** The service reads candles from a feed. Implemented feeds: `csv`
   (a folder of candle files that something else keeps up to date) and `synthetic`. A real-time source for Vest prices still has to be chosen.
 * **Vest UI adapter is untested and has no selectors.** `vestbot/vest_ui.py` contains the structure and the safety lock, but it has
@@ -33,7 +35,7 @@ requirements in [docs/LIVE_CHECKLIST.md](docs/LIVE_CHECKLIST.md) are met.
   Tick size, minimum size, size step, spread, margin ratios, FX hours and liquidation cost are not published there and stay `null`.
 * **Vest does not offer API trading on funded accounts, and its terms neither allow nor ban browser bots.** Open questions for Vest:
   [docs/VEST_COMPLIANCE.md](docs/VEST_COMPLIANCE.md).
-* **The drawdown floors ($490 platform, $492.50 internal) are assumptions** until checked on the real account.
+* **Drawdown calculation: UNVERIFIED.** Whether Vest's $490 floor is fixed or trailing is not confirmed; the $492.50 internal floor is a provisional assumption, not a Vest rule.
 * **57 listed concepts are not implemented** (`bot strategies --all`): order flow and SMT/pairs need data that candles cannot
   provide; market profile, Elliott, harmonics, Gann and several patterns have no formal rules written yet.
 * **macOS launchd install was written but not run** (built on Linux).

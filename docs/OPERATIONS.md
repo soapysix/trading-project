@@ -34,9 +34,11 @@ environment variables only; `.env` is git-ignored and values of secret-looking v
 | Platform floor | `broker_limits.max_total_drawdown` | 2% static | $490.00 |
 | Leverage | `max_leverage` | 1x | |
 
-**The $490 and $492.50 floors are ASSUMPTIONS until checked on your account.** Vest's Loss Limits page describes a fixed floor from starting
-capital, tested against equity including unrealized P&L, and no hard daily limit on Instant accounts. After confirming this in your account, set
-`drawdown_confirmed` to `true`; live mode would refuse entries without it. Any `drawdown_method` other than `static` blocks trading.
+**Drawdown calculation: UNVERIFIED.** Whether Vest's floor is fixed or trailing has not been confirmed for this account. The $492.50 internal
+floor is a provisional assumption, not a Vest rule. If the real floor trails equity upward, $492.50 could be too low once the account has made
+a profit. `drawdown_confirmed` stays `false`, and live entries stay blocked, until Vest confirms the rule or the owner provides a screenshot of
+the official account rules. (Vest's public Loss Limits page describes a fixed floor; that is a reference, not confirmation.) Any
+`drawdown_method` other than `static` blocks trading.
 
 * Equity includes open P&L and the cost of closing. If a position cannot be priced, equity is unknown and entries are refused.
 * Size = budget / loss per unit. Loss per unit = stop distance (rounded up to whole ticks) + taker fees + spread + slippage + 24 hours of funding,

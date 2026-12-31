@@ -11,7 +11,9 @@ Python trading bot for Vest Markets perpetuals. Paper mode works; live mode is l
 * Trading decisions are deterministic Python. No LLM calls at runtime.
 * Never call Binance or other external data Vest data. Every dataset needs an entry in `config/data_registry.json`; classes are never ranked together.
 * Fees come from `config/fees.json` per instrument and order type. Market orders pay taker; the 0 bps maker fee never applies to them.
-* Risk limits in `config/paper.json` ($500 account: 0.25% default / 0.5% ceiling per trade, 0.5% open, 1 position, $2.50 daily, 2-loss pause, $492.50 emergency floor, 1x) are not to be loosened without being asked. Drawdown floors stay labelled ASSUMPTION until the owner confirms them.
+* Risk limits in `config/paper.json` ($500 account: 0.25% default / 0.5% ceiling per trade, 0.5% open, 1 position, $2.50 daily, 2-loss pause, $492.50 emergency floor, 1x) are not to be loosened without being asked. The drawdown calculation stays marked UNVERIFIED (`drawdown_confirmed: false`) until Vest confirms it or the owner provides a screenshot of the official account rules; $492.50 is a provisional internal floor, never a Vest rule.
+* No strategy is approved for live trading; everything stays in research or paper mode.
+* The holdout is spent: all data up to 2026-11-30 has been viewed (docs/reports/2026-12-31/diagnostics). Never use it again to select setups or parameters; only later data can confirm a hypothesis.
 * A setup is "implemented" only with a mathematical definition, a real detector and a passing causality test. Otherwise register it with `stub()`.
 
 ## Commands
@@ -29,7 +31,7 @@ bot --help
 * `vestbot/data.py` - CSV import, validation, resample, HTF bias, feeds.
 * `vestbot/backtest.py` - simulator, metrics, R:R sweep, optimize, walk-forward.
 * `vestbot/importer.py`, `sources.py`, `registry.py` - CSV import, Binance archive, data/fee registries.
-* `vestbot/research.py`, `report.py` - validation pipeline (`bot validate`) and the eight reports. `scripts/build_coverage.py` regenerates the coverage doc.
+* `vestbot/research.py`, `report.py` - validation pipeline (`bot validate`) and the eight reports. `scripts/build_coverage.py` regenerates the coverage doc. `scripts/diagnostics/` holds the failure analysis.
 * `vestbot/risk.py`, `execution.py` - sizing/limits, broker interface, paper broker, order state machine.
 * `vestbot/vest_ui.py` - locked Playwright adapter. `daemon.py` - service loop. `cli.py` - `bot` commands.
 * `config/` - profiles, instrument registry, empty selector map. `deploy/` - launchd.

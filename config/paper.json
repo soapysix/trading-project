@@ -58,6 +58,6 @@
     "starting_balance": 500.0,
     "max_drawdown_amount": 10.0,
     "mandatory_daily_loss_limit": null,
-    "drawdown_status": "ASSUMPTION until checked on the account itself. docs.vestmarkets.com/vest-capital/loss-limits (read 2026-12-31) describes a fixed floor from starting capital that never moves ($490 for the $500 Instant account), tested against equity including unrealized P&L."
+    "drawdown_status": "UNVERIFIED: the owner has not confirmed whether the floor is fixed or trailing. Stays UNVERIFIED until Vest confirms it or the owner provides a screenshot of the official account rules. The $492.50 internal safety floor is a provisional assumption, not a Vest rule. For reference only: docs.vestmarkets.com/vest-capital/loss-limits (read 2026-12-31) describes a fixed floor from starting capital that never moves ($490 for the $500 Instant account), tested against equity including unrealized P&L."
   }
 }

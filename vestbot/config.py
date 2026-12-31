@@ -36,7 +36,7 @@ class RiskConfig:
     max_total_drawdown: float | None = None    # platform limit, e.g. 0.02
     internal_max_loss: float | None = None     # own emergency stop: cumulative loss in money from the baseline
     drawdown_method: str = "static"            # only "static" is implemented
-    drawdown_confirmed: bool = False           # True only once checked against the real account
+    drawdown_confirmed: bool = False           # UNVERIFIED while False. True only after Vest confirms it or the owner supplies the official account rules
 
     def validate(self):
         if not 0 < self.risk_per_trade <= self.max_risk_per_trade:
