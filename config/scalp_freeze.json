@@ -1,0 +1,15 @@
+{
+ "system": "SCALPER_5S_15S",
+ "version": 1,
+ "frozen_at": "2026-12-31 21:15:03.991497+00:00",
+ "files": {
+  "vestbot/scalper/config.json": "317aff7d91ac3e920d3ddcb7737991c58059e0a80bd93efaf71567624b78fe7a",
+  "vestbot/scalper/engine.py": "b3d1a61ee3de510b10d99e537a9a5545b4f792b6f578aa8a8e00fefee2f879b0",
+  "vestbot/scalper/sim.py": "e5df0580325c229d0f4951d472771fc3c7d3f6449c9a9c0aedbf3d4c172ffd02",
+  "vestbot/scalper/account.py": "9fb0a20c03dae544e0f7436d7a327859b46fd3604eda7e6e0f09dfb740df1a82",
+  "vestbot/scalper/data.py": "b66ff6d8e0360ed05fc1f0b06b333ebafebd60ee51a7212f4e531d1f2a4b0b08",
+  "vestbot/scalper/backtest.py": "9a7d19a42e9de22314905648251655df329440c58f0f17c028d559251ba6f557",
+  "docs/SCALPER_TEST_PLAN.md": "10909bd809971e74673abbe5ddfc4288e4b772e17e26042299266ed456096b6c",
+  "config/fees.json": "8c12538acc9a06a4c307124f5fbe386c9f2597027033791cd4928d53ba18a77e"
+ }
+}

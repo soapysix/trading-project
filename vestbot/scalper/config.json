@@ -1,0 +1,22 @@
+{
+  "_about": "SCALPER_5S_15S. Paper only. Changing this file breaks config/scalp_freeze.json.",
+  "ema_fast": 9, "ema_slow": 21, "warmup_15s": 120,
+  "pullback_min": 2, "pullback_max": 5, "trigger_bars": 2,
+  "structure_pivot": 2,
+  "stop_buffer_ticks": 1, "stop_buffer_spreads": 1.0,
+  "max_cost_r": 0.15,
+  "_max_cost_r": "EXPERIMENTAL threshold set by the owner, not a proven value",
+  "max_quote_age_ms": 5000, "max_fill_wait_ms": 5000,
+  "exits": {"1R": 1.0, "1.5R": 1.5, "2R": 2.0, "TIME90": null},
+  "time_exit_s": 90, "safety_exit_s": 900,
+  "delays_ms": [0, 250, 500, 1000], "primary_delay_ms": 500,
+  "max_entries_per_15min": 3,
+  "_safety_exit_s": "added by the developer: the 1R/1.5R/2R versions are closed after 15 minutes if neither level is hit",
+  "_tick": "price step observed in Binance prices; the Vest tick is not published. SOL used 0.001 in the 2023-24 archive",
+  "old_tick": {"SOLUSDT": 0.001},
+  "markets": {
+    "BTCUSDT": {"vest": "BTC-PERP", "tick": 0.1}, "ETHUSDT": {"vest": "ETH-PERP", "tick": 0.01}, "SOLUSDT": {"vest": "SOL-PERP", "tick": 0.01}, "HYPEUSDT": {"vest": "HYPE-PERP", "tick": 0.001},
+    "ZECUSDT": {"vest": "ZEC-PERP", "tick": 0.01}, "XAUUSDT": {"vest": "GOLD-PERP", "tick": 0.01}, "XAGUSDT": {"vest": "SILVER-PERP", "tick": 0.01}, "CLUSDT": {"vest": "WTI-PERP", "tick": 0.01},
+    "NVDAUSDT": {"vest": "NVDA-USD-PERP", "tick": 0.01}, "TSLAUSDT": {"vest": "TSLA-USD-PERP", "tick": 0.01}
+  }
+}
