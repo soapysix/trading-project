@@ -17,19 +17,22 @@ requirements in [docs/LIVE_CHECKLIST.md](docs/LIVE_CHECKLIST.md) are met.
 | Execution | Verified order state machine, emergency recovery, local paper broker, restart reconciliation. |
 | Service | 24/7 loop, heartbeat, health checks, stale-data and disconnect handling, graceful shutdown, launchd files. |
 | CLI | start/stop/status/health/strategies/signals/positions/risk/report/backtest/optimize/compare/kill and more. |
-| Tests | 97 automated tests (`pytest`). |
+| Real-data research | CSV importer with format/zone detection and quality checks, classified data registry, per-instrument fee registry, full validation pipeline with eight reports. |
+| Tests | 119 automated tests (`pytest`). |
 
 ## What is NOT done, and why
 
-* **No real market data is included and no backtest result on real data exists.** The build environment could not reach a
-  data provider and Vest has no confirmed API. The bundled `synthetic` feed is a seeded random walk used to test the
-  software; anything it prints is labelled SIMULATED and means nothing about a market. Import real candles with `bot data import`.
+* **No Vest price history.** Research runs on Binance futures candles for 46 contracts that share an underlying with a Vest market
+  (`COMPARABLE_EXTERNAL`, never presented as Vest data). FX and index markets have no data. See [docs/DATA.md](docs/DATA.md) and
+  [docs/COVERAGE_AND_FEES.md](docs/COVERAGE_AND_FEES.md). Results: [docs/reports](docs/reports).
 * **Live data source for 24/7 operation is undecided.** The service reads candles from a feed. Implemented feeds: `csv`
   (a folder of candle files that something else keeps up to date) and `synthetic`. A real-time source for Vest prices still has to be chosen.
 * **Vest UI adapter is untested and has no selectors.** `vestbot/vest_ui.py` contains the structure and the safety lock, but it has
   never been run against Vest's interface. `config/vest_selectors.json` is deliberately empty.
-* **Vest contract specifications, fees and funded-account rules are unknown**, so `config/instruments.json` holds only a made-up
-  `SIM-PERP` test instrument and all costs default to zero (the CLI warns about this).
+* **Vest specifications are partial.** Taker/maker fees, base funding, leverage caps, weekly hours and drawdown rules come from Vest's docs.
+  Tick size, minimum size, size step, spread, margin ratios, FX hours and liquidation cost are not published there and stay `null`.
+* **Vest does not offer API trading on funded accounts, and its terms neither allow nor ban browser bots.** Open questions for Vest:
+  [docs/VEST_COMPLIANCE.md](docs/VEST_COMPLIANCE.md).
 * **Account balance is unknown.** Set `paper_start_balance` yourself; the bot refuses to guess.
 * **57 listed concepts are not implemented** (`bot strategies --all`): order flow and SMT/pairs need data that candles cannot
   provide; market profile, Elliott, harmonics, Gann and several patterns have no formal rules written yet.

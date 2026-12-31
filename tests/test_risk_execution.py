@@ -173,3 +173,25 @@ def test_broker_limits_stricter_wins_and_redaction(monkeypatch):
     n = Notifier([])
     n.send("x", "url https://hooks.example/abc123secret")
     assert "abc123secret" not in n.sent[0][1]
+
+
+def test_total_drawdown_floor(store, inst):
+    store.set("entries_enabled", True)
+    rm = RiskManager(RiskConfig(max_total_drawdown=0.04, account_start=10_000, max_leverage=100), store)
+    chk = lambda eq: rm.check(sig(), inst, eq, Costs(), NOW)
+    assert chk(10_000).approved
+    assert "maximum-drawdown floor" in chk(9_690).reasons[0]        # floor 9600, two losses of ~48 no longer fit
+    rm.cfg.account_start = None
+    assert not chk(10_000).approved
+
+
+def test_vest_registry():
+    r = Config().instruments()
+    ny = lambda t: pd.Timestamp(t, tz="America/New_York").tz_convert("UTC")
+    g, btc, tsla = r["GOLD-PERP"], r["BTC-PERP"], r["TSLA-USD-PERP"]
+    assert (btc.max_leverage, btc.commission_bps, g.commission_bps, r["EUR-USD-PERP"].commission_bps) == (25, 1.0, 0.25, 0.15)
+    assert g.is_open(ny("2026-07-10 16:59")) and not g.is_open(ny("2026-07-10 17:00")) and not g.is_open(ny("2026-07-12 17:59"))
+    assert g.is_open(ny("2026-07-12 18:00")) and g.is_open(ny("2026-01-11 18:00"))      # DST and standard time
+    assert tsla.is_open(ny("2026-07-10 19:59")) and not tsla.is_open(ny("2026-07-11 12:00")) and btc.is_open(ny("2026-07-11 12:00"))
+    assert not r["EUR-USD-PERP"].is_open(ny("2026-07-08 12:00"))      # hours not published precisely -> never assumed open
+    assert "tick_size" in btc.missing_specs() and not any(i.live_ready() for i in r.values())

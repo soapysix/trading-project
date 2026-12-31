@@ -123,10 +123,16 @@ class RiskManager:
         start_eq = self.day_start_equity(equity, now)
         if self.daily_pnl(now) <= -c.max_daily_loss * start_eq:
             return Decision(False, reasons=[f"daily loss limit of {c.max_daily_loss:.2%} reached"])
+        if c.max_total_drawdown is not None and not c.account_start:
+            return Decision(False, reasons=["total drawdown limit is set but the account's starting capital is unknown"])
         qty, risk_money, notes = self.size(inst, equity, entry, sig.stop, costs)
         if qty <= 0:
             return Decision(False, reasons=notes)
         open_risk = sum(t["risk_money"] or 0 for t in open_)
+        if c.max_total_drawdown is not None:
+            floor = c.account_start * (1 - c.max_total_drawdown)
+            if equity - open_risk - 2 * risk_money <= floor:      # keep one extra full loss of headroom for gaps/slippage
+                return Decision(False, reasons=[f"too close to the account's {c.max_total_drawdown:.0%} maximum-drawdown floor ({floor:.2f})"])
         if open_risk + risk_money > c.max_open_risk * equity + 1e-9:
             return Decision(False, reasons=[f"combined open risk would exceed {c.max_open_risk:.2%} of equity"])
         return Decision(True, qty, risk_money, notes=notes)

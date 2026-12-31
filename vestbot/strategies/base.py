@@ -87,14 +87,21 @@ def resolve(spec: str) -> list[str]:
 
 
 def detect(key: str, df: pd.DataFrame, instrument: str = "?", timeframe: str = "?",
-           params: dict | None = None, directions=(Direction.LONG, Direction.SHORT)) -> list[Signal]:
+           params: dict | None = None, directions=(Direction.LONG, Direction.SHORT),
+           cache: dict | None = None) -> list[Signal]:
+    """`cache`: optional dict reused across calls ON THE SAME df to share indicators."""
     s = REGISTRY[key]
     if s.fn is None:
         raise NotImplementedError(f"{key}: {s.status} - {s.desc}")
     p = {**COMMON, **s.params, **(params or {})}
     out: list[Signal] = []
     for d in directions:
-        b = Bars(df, p["atr_n"], mirrored=(d is Direction.SHORT))
+        ck = (p["atr_n"], d)
+        b = cache.get(ck) if cache is not None else None
+        if b is None:
+            b = Bars(df, p["atr_n"], mirrored=(d is Direction.SHORT))
+            if cache is not None:
+                cache[ck] = b
         hrs = b.local(p["session_tz"])[0] if p["sessions"] else None
         sw = b.swings(p["swing"]) if p["pd_filter"] else None
         seen = set()

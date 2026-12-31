@@ -5,7 +5,11 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 var/
-data/
-reports/
+/data/
+/reports/
+docs/reports/**/rr_sweep.csv
+docs/reports/**/breakdown.csv
+docs/reports/**/correlation.csv
+docs/reports/**/results.csv
 config/authorization.json
 browser_profile/

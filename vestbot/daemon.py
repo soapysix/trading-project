@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 
 from . import confluence
-from .config import ROOT, Config, setup_logging
+from .config import ROOT, Config, ConfigError, setup_logging
 from .data import CSVFeed, Feed, SyntheticFeed, htf_bias, regimes, validate
 from .execution import ExecutionEngine, PaperBroker, S
 from .notify import Notifier
@@ -46,6 +46,8 @@ def make_feed(cfg: Config) -> Feed:
 class Bot:
     def __init__(self, cfg: Config, store: Store | None = None, feed: Feed | None = None, broker=None,
                  notifier: Notifier | None = None, clock=now_utc):
+        if cfg.costs_by_symbol or cfg.proxy_for:
+            raise ConfigError("costs_by_symbol / proxy_for are research settings; the service must run on the real instrument's own feed")
         self.cfg, self.clock = cfg, clock
         self.store = store or Store(cfg.path("bot.sqlite"))
         self.feed = feed or make_feed(cfg)

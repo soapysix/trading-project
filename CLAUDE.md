@@ -9,6 +9,8 @@ Python trading bot for Vest Markets perpetuals. Paper mode works; live mode is l
 * Never invent market data, backtest results, Vest fees, contract specs, endpoints or account balances. Unknown stays `null`.
 * No PerpsCopier. No private/reverse-engineered Vest APIs, no credential handling, no CAPTCHA bypass.
 * Trading decisions are deterministic Python. No LLM calls at runtime.
+* Never call Binance or other external data Vest data. Every dataset needs an entry in `config/data_registry.json`; classes are never ranked together.
+* Fees come from `config/fees.json` per instrument and order type. Market orders pay taker; the 0 bps maker fee never applies to them.
 * Risk defaults (0.5% per trade, 1% open, 1% daily, 2 positions, 3-loss pause, 1x leverage) are not to be loosened without being asked.
 * A setup is "implemented" only with a mathematical definition, a real detector and a passing causality test. Otherwise register it with `stub()`.
 
@@ -26,6 +28,8 @@ bot --help
 * `vestbot/strategies/base.py` - setup registry, `detect()`, shared helpers. `ict.py`, `classic.py` - the setups.
 * `vestbot/data.py` - CSV import, validation, resample, HTF bias, feeds.
 * `vestbot/backtest.py` - simulator, metrics, R:R sweep, optimize, walk-forward.
+* `vestbot/importer.py`, `sources.py`, `registry.py` - CSV import, Binance archive, data/fee registries.
+* `vestbot/research.py`, `report.py` - validation pipeline (`bot validate`) and the eight reports. `scripts/build_coverage.py` regenerates the coverage doc.
 * `vestbot/risk.py`, `execution.py` - sizing/limits, broker interface, paper broker, order state machine.
 * `vestbot/vest_ui.py` - locked Playwright adapter. `daemon.py` - service loop. `cli.py` - `bot` commands.
 * `config/` - profiles, instrument registry, empty selector map. `deploy/` - launchd.

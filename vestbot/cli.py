@@ -16,7 +16,7 @@ import pandas as pd
 
 from . import backtest as bt
 from .config import ROOT, Config, ConfigError
-from .data import CSVFeed, DataError, SyntheticFeed, htf_bias, load_csv, validate
+from .data import CSVFeed, DataError, SyntheticFeed, htf_bias, load_csv, validate as check_data
 from .storage import Store, now_utc
 from .strategies import REGISTRY, detect, resolve
 
@@ -322,11 +322,19 @@ def research_opts(f):
 def _prep(cfg, spec, symbol, tf, data, synthetic, bars):
     symbol, tf = symbol or (cfg.symbols[0] if cfg.symbols else "SIM-PERP"), tf or cfg.timeframe
     df, source = get_data(cfg, symbol, tf, data, synthetic, bars)
-    q = validate(df, tf)
+    q = check_data(df, tf)
     click.echo(f"data: {symbol} {tf} {source}: {q.summary()}  [{df.index[0]} .. {df.index[-1]}]")
     if q.bad_rows:
         raise click.ClickException("data has invalid OHLC rows - fix it before backtesting")
-    costs = cfg.cost_model
+    costs = cfg.costs_for(symbol)
+    if source != "synthetic":
+        from .registry import FeeBook, load_data_registry
+        e = load_data_registry().get(symbol)
+        if e:
+            costs = FeeBook().costs(e["vest_symbol"])
+            click.secho(f"data class: {e['classification']} ({e['provider_symbol']} standing in for {e['vest_symbol']}); fees from config/fees.json", fg="yellow")
+        else:
+            click.secho("data class: UNREGISTERED - not in config/data_registry.json", fg="red")
     if costs.is_zero:
         click.secho("WARNING: all trading costs are zero in the config - results are overstated.", fg="yellow")
     elif not cfg.costs_verified:
@@ -455,46 +463,164 @@ def data():
     """Import and validate historical candles."""
 
 
-@data.command("import")
-@click.argument("path", type=click.Path(exists=True))
-@click.option("--symbol", required=True)
-@click.option("--tf", required=True, type=click.Choice(list(bt.TF_MINUTES)))
-def data_import(path, symbol, tf):
-    """Normalise a candle CSV (time, open, high, low, close[, volume]) into the feed directory."""
-    cfg = Config.load()
+def _show_report(rep):
+    d = rep.to_dict()
+    table([{"check": k, "result": v} for k, v in d.items() if k not in ("errors", "warnings", "gap_list", "ok", "source")])
+    for t, n in rep.gap_list[:10]:
+        click.echo(f"  gap: {n} candle(s) missing after {t}")
+    for w in rep.warnings:
+        click.secho(f"  WARNING: {w}", fg="yellow")
+    for e in rep.errors:
+        click.secho(f"  ERROR: {e}", fg="red")
+
+
+def _import(path, symbol, tf, tz):
+    from .importer import import_csv
     try:
-        df = load_csv(path)
+        return import_csv(path, tf, tz, symbol)
     except DataError as e:
-        raise click.ClickException(str(e))
-    q = validate(df, tf)
-    click.echo(q.summary())
-    for after, n in q.gaps[:10]:
-        click.echo(f"  gap: {n} candle(s) missing after {after}")
-    if q.bad_rows:
-        raise click.ClickException("invalid OHLC rows - not imported")
+        raise click.ClickException(f"{path}: {e}")
+
+
+@data.command("import")
+@click.argument("paths", type=click.Path(exists=True), nargs=-1, required=True)
+@click.option("--symbol", default=None, help="default: from the file name SYMBOL_tf.csv")
+@click.option("--tf", default=None, type=click.Choice(list(bt.TF_MINUTES)))
+@click.option("--tz", default=None, help="time zone of the file if it has none, e.g. Europe/London")
+def data_import(paths, symbol, tf, tz):
+    """Validate candle CSVs and store them in the feed directory (see docs/DATA.md)."""
+    from .importer import save
+    cfg, failed = Config.load(), 0
     d = cfg.feed.get("dir", "data")
     out = Path(d if os.path.isabs(d) else ROOT / d)
-    out.mkdir(parents=True, exist_ok=True)
-    df.to_csv(out / f"{symbol}_{tf}.csv")
-    click.echo(f"wrote {out / f'{symbol}_{tf}.csv'} ({len(df)} bars)")
+    for path in paths:
+        click.secho(f"\n{path}", bold=True)
+        df, rep = _import(path, symbol, tf, tz)
+        if not rep.symbol:
+            rep.errors.append("no symbol: name the file SYMBOL_tf.csv or pass --symbol")
+        _show_report(rep)
+        if not rep.ok:
+            failed += 1
+            click.secho("  NOT imported", fg="red")
+            continue
+        click.secho(f"  wrote {save(df, out, rep.symbol, rep.timeframe)}", fg="green")
+    if failed:
+        sys.exit(1)
 
 
 @data.command("validate")
 @click.argument("path", type=click.Path(exists=True))
-@click.option("--tf", required=True, type=click.Choice(list(bt.TF_MINUTES)))
-def data_validate(path, tf):
-    q = validate(load_csv(path), tf)
-    click.echo(q.summary())
-    for after, n in q.gaps[:25]:
-        click.echo(f"  gap: {n} candle(s) missing after {after}")
+@click.option("--tf", default=None, type=click.Choice(list(bt.TF_MINUTES)))
+@click.option("--tz", default=None)
+def data_validate(path, tf, tz):
+    """Check a candle CSV without importing it."""
+    rep = _import(path, None, tf, tz)[1]
+    _show_report(rep)
+    sys.exit(0 if rep.ok else 1)
+
+
+@data.command("fetch")
+@click.argument("symbols", nargs=-1, required=True)
+@click.option("--tf", default="5m", type=click.Choice(list(bt.TF_MINUTES)))
+@click.option("--start", required=True, help="YYYY-MM")
+@click.option("--end", required=True, help="YYYY-MM")
+def data_fetch(symbols, tf, start, end):
+    """Download Binance USDT-M futures candles (a PROXY, not Vest prices), e.g. BTCUSDT."""
+    from .importer import save
+    from .sources import binance_um
+    d = Config.load().feed.get("dir", "data")
+    out = Path(d if os.path.isabs(d) else ROOT / d)
+    for s in symbols:
+        df, rep, missing = binance_um(s, tf, start, end, out / "cache")
+        rep.symbol = f"BINANCE-{s}"
+        _show_report(rep)
+        if missing:
+            click.secho(f"  months not available: {missing}", fg="yellow")
+        if rep.ok:
+            click.echo(f"  wrote {save(df, out, rep.symbol, tf)}")
+            f = out / "import_reports.json"
+            all_ = json.loads(f.read_text()) if f.exists() else {}
+            all_[f"{rep.symbol}_{tf}"] = rep.to_dict() | {"missing_months": missing}
+            f.write_text(json.dumps(all_, indent=1))
+
+
+@main.command()
+@click.option("--tfs", default="5m,15m,30m,1h,4h,1d", help="comma separated")
+@click.option("--out", default=None, help="output directory (default reports/validation_<time>)")
+@click.option("--workers", default=4)
+def validate(tfs, out, workers):
+    """Full real-data validation of every implemented setup, then all reports.
+
+    Uses the symbols and costs of the active config (e.g. VESTBOT_CONFIG=config/research.json)."""
+    from . import report as rp, research
+    cfg = Config.load()
+    d = cfg.feed.get("dir")
+    if cfg.feed.get("type") != "csv":
+        raise click.ClickException("validation needs a csv feed of real candles; the active config uses " + str(cfg.feed.get("type")))
+    d = Path(d if os.path.isabs(d) else ROOT / d)
+    ds = []
+    for sym in cfg.symbols:
+        for tf in tfs.split(","):
+            have = [t for t in bt.TF_MINUTES if bt.TF_MINUTES[t] <= bt.TF_MINUTES[tf] and (d / f"{sym}_{t}.csv").exists()]
+            if not have:
+                click.secho(f"no data for {sym} {tf} - skipped", fg="yellow")
+                continue
+            # longest history wins among files that can produce this timeframe
+            base = max(have, key=lambda t: (d / f"{sym}_{t}.csv").stat().st_size * bt.TF_MINUTES[t])
+            ds.append((sym, tf, d / f"{sym}_{base}.csv", base))
+    if not ds:
+        raise click.ClickException("no real data files found - see docs/DATA.md")
+    out = Path(out) if out else ROOT / "reports" / f"validation_{now_utc():%Y%m%d_%H%M%S}"
+    inst = cfg.instruments()
+    unknown = [v for v in cfg.proxy_for.values() if v not in inst]
+    if unknown:
+        raise click.ClickException(f"proxy_for names unknown instruments: {unknown}")
+    from .registry import FeeBook, load_data_registry, classify
+    reg, fees = load_data_registry(), FeeBook()
+    for s in cfg.symbols:
+        e = classify(s, reg)
+        if cfg.proxy_for.get(s, s) != e["vest_symbol"]:
+            raise click.ClickException(f"{s}: config says {cfg.proxy_for.get(s, s)}, data registry says {e['vest_symbol']}")
+    hours = {s: inst[cfg.proxy_for.get(s, s)] for s in cfg.symbols if cfg.proxy_for.get(s, s) in inst}
+    for s in [s for s, i in hours.items() if i.trading_hours is None]:
+        click.secho(f"{s}: trading hours unknown, all candles kept", fg="yellow")
+        del hours[s]
+    for cls in sorted({reg[s]["classification"] for s in cfg.symbols}):     # one directory, one ranking per class
+        part = [x for x in ds if reg[x[0]]["classification"] == cls]
+        if not part:
+            continue
+        o = out / cls.lower()
+        click.secho(f"{cls}: {len(part)} datasets", bold=True)
+        research.run(part, {x[0]: fees.costs(reg[x[0]]["vest_symbol"]) for x in part}, cfg.min_sample, o, workers=workers, log=click.echo,
+                     hours=hours, classification=cls)
+        if (d / "import_reports.json").exists():
+            keep = {k: v for k, v in json.loads((d / "import_reports.json").read_text()).items() if k.rsplit("_", 1)[0] in {x[0] for x in part}}
+            (o / "import_reports.json").write_text(json.dumps(keep, indent=1))
+        click.secho(f"reports: {rp.build(o)}", fg="green")
+
+
+@data.command("registry")
+def data_registry():
+    """Every registered dataset, its class, and the coverage measured from the files."""
+    from .registry import load_data_registry
+    d = Config.load().feed.get("dir", "data")
+    d = Path(d if os.path.isabs(d) else ROOT / d)
+    f = d / "import_reports.json"
+    reps = json.loads(f.read_text()) if f.exists() else {}
+    rows = []
+    for s, e in load_data_registry().items():
+        r = next((v for k, v in reps.items() if k == f"{s}_5m"), {})
+        rows.append({"vest": e["vest_symbol"], "data": s, "class": e["classification"], "first": r.get("first", "not downloaded")[:10],
+                     "last": r.get("last", "")[:10], "rows": r.get("rows_kept"), "missing": r.get("missing_candles"), "ok": r.get("ok")})
+    table(rows)
 
 
 @main.command()
 def instruments():
-    """Instrument registry."""
-    rows = [vars(i) for i in Config.load().instruments().values()]
-    table([{k: (json.dumps(v) if isinstance(v, list) else v) for k, v in r.items() if k != "source"} for r in rows])
-    click.echo("\nOnly rows marked verified (copied from Vest's own contract specifications) can be used in live mode.")
+    """Instrument registry and which specifications are still missing."""
+    table([{"symbol": i.symbol, "class": i.asset_class, "status": i.status, "funded_lev": i.max_leverage, "taker_bps": i.commission_bps, "verified": i.verified, "live_ready": i.live_ready(),
+            "missing": ", ".join(i.missing_specs()) or "-"} for i in Config.load().instruments().values()])
+    click.echo("\nOnly rows marked verified (copied from Vest's own specifications) with nothing missing can be used in live mode.")
 
 
 def entry():

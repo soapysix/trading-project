@@ -8,6 +8,7 @@ import re
 from dataclasses import dataclass, field, fields
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from .backtest import Costs
@@ -27,6 +28,8 @@ class RiskConfig:
     max_positions: int = 2
     max_consecutive_losses: int = 3
     max_leverage: float = 1.0
+    account_start: float | None = None         # starting capital the drawdown floor is measured from
+    max_total_drawdown: float | None = None    # e.g. 0.04; Vest closes a funded account permanently at this floor
 
 
 @dataclass
@@ -39,19 +42,52 @@ class Instrument:
     min_qty: float | None = None
     qty_step: float | None = None
     max_leverage: float | None = None
-    trading_hours: object = "24/7"     # "24/7" or [[weekday(0=Mon), "HH:MM", "HH:MM"], ...] in UTC
+    trading_hours: object = "24/7"     # "24/7" or [[weekday(0=Mon), "HH:MM", "HH:MM"], ...] in hours_tz; None = unknown
     funding_interval_hours: float | None = None
+    hours_tz: str = "UTC"
+    status: str = "listed"             # listed | delisted
+    max_leverage_primary: float | None = None
+    maker_bps: float | None = None
+    quote_currency: str | None = None
+    typical_spread: float | None = None          # price units
+    commission_bps: float | None = None          # per side
+    funding_rate_note: str | None = None
+    initial_margin: float | None = None          # fraction of notional
+    maintenance_margin: float | None = None
+    liquidation_rule: str | None = None
     verified: bool = False             # True only when copied from Vest's own contract specification
     source: str = ""
 
     def is_open(self, now: pd.Timestamp) -> bool:
+        if self.trading_hours is None:     # unknown schedule: never assume it is open
+            return False
         if self.trading_hours == "24/7":
             return True
-        hm = now.strftime("%H:%M")
-        return any(wd == now.weekday() and a <= hm < b for wd, a, b in self.trading_hours)
+        return bool(self.open_mask(pd.DatetimeIndex([now]))[0])
+
+    def open_mask(self, idx: pd.DatetimeIndex) -> np.ndarray:
+        """True where the market is open at each UTC timestamp (weekly schedule only; holidays are not known)."""
+        if self.trading_hours is None:
+            return np.zeros(len(idx), bool)
+        if self.trading_hours == "24/7":
+            return np.ones(len(idx), bool)
+        loc = idx.tz_convert(self.hours_tz)
+        mins, wd = loc.hour * 60 + loc.minute, loc.weekday
+        out = np.zeros(len(idx), bool)
+        for d, a, b in self.trading_hours:
+            m = [int(x[:2]) * 60 + int(x[3:]) for x in (a, b)]
+            out |= np.asarray((wd == d) & (mins >= m[0]) & (mins < m[1]))
+        return out
+
+    SPEC_FIELDS = ("contract_multiplier", "tick_size", "tick_value", "min_qty", "qty_step", "typical_spread", "commission_bps",
+                   "funding_interval_hours", "funding_rate_note", "trading_hours", "max_leverage", "initial_margin",
+                   "maintenance_margin", "liquidation_rule")
+
+    def missing_specs(self) -> list[str]:
+        return [f for f in self.SPEC_FIELDS if getattr(self, f) is None]
 
     def live_ready(self) -> bool:
-        return self.verified and None not in (self.tick_size, self.min_qty, self.qty_step)
+        return self.verified and self.status == "listed" and not self.missing_specs()
 
 
 @dataclass
@@ -70,6 +106,8 @@ class Config:
     risk: dict = field(default_factory=dict)
     broker_limits: dict = field(default_factory=dict)   # Vest's official limits once known; the stricter value wins
     costs: dict = field(default_factory=dict)
+    costs_by_symbol: dict = field(default_factory=dict)   # research only: per-symbol overrides
+    proxy_for: dict = field(default_factory=dict)         # research only: {data symbol: Vest symbol it stands in for}
     costs_verified: bool = False
     enabled: list | None = None        # initial enabled setups/families; None = all implemented non-experimental
     rr: float | None = None            # None = each setup's default
@@ -107,11 +145,17 @@ class Config:
             r.max_daily_loss = min(r.max_daily_loss, bl["max_daily_loss"])
         if bl.get("max_leverage") is not None:
             r.max_leverage = min(r.max_leverage, bl["max_leverage"])
+        if bl.get("max_total_drawdown") is not None:
+            r.max_total_drawdown = min(r.max_total_drawdown or 1.0, bl["max_total_drawdown"])
+        r.account_start = r.account_start or self.paper_start_balance
         return r
 
     @property
     def cost_model(self) -> Costs:
         return Costs(**self.costs)
+
+    def costs_for(self, symbol: str) -> Costs:
+        return Costs(**{**self.costs, **self.costs_by_symbol.get(symbol, {})})
 
     def instruments(self) -> dict[str, Instrument]:
         p = Path(self.instruments_file)

@@ -105,3 +105,20 @@ def test_normalize_and_resample_and_htf_bias_is_causal(df):
     full = htf_bias(df, "5m", "1h")
     part = htf_bias(df.iloc[:3000], "5m", "1h")
     assert (full[:3000] == part).all() and set(np.unique(full)) <= {-1, 0, 1}
+
+
+def test_fast_path_equals_bar_by_bar_loop(df):
+    c = Costs(commission_bps=4, spread_bps=2, slippage_bps=1, funding_bps_per_8h=1)
+    for key in ("ict.fvg", "trend.donchian", "mean_reversion.rsi"):
+        s = detect(key, df, "X", "5m")
+        for rr in (0.5, 2.0, 5.0):
+            fast = simulate(df, s, rr, c, "5m", start=500, end=4500)
+            slow = simulate(df, s, rr, c, "5m", start=500, end=4500, _force_slow=True)
+            assert len(fast) == len(slow) > 10
+            assert [(t.entry_time, t.exit_time, t.reason, round(t.r, 9)) for t in fast] == \
+                   [(t.entry_time, t.exit_time, t.reason, round(t.r, 9)) for t in slow]
+
+
+def test_relative_costs():
+    c = Costs(commission_bps=4, spread_bps=2, slippage_bps=1)
+    assert c.half(50_000) == pytest.approx(10.0) and c.round_trip(50_000) == pytest.approx(60.0)   # 12 bps round trip

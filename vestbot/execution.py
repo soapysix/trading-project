@@ -81,7 +81,7 @@ class PaperBroker(Broker):
         if self.position(instrument):
             raise BrokerError("position already open")
         sg = Direction(direction).sign
-        fill = ref_price + sg * (self.costs.spread / 2 + self.costs.slippage)
+        fill = ref_price + sg * self.costs.half(ref_price)
         self.store.db.execute("INSERT INTO paper_positions VALUES (?,?,?,?,?,?,?)",
                               (instrument, trade_id, Direction(direction).value, qty, fill, None, None))
         self.last_price[instrument] = ref_price
@@ -94,7 +94,7 @@ class PaperBroker(Broker):
 
     def _settle(self, pos: BrokerPosition, px: float) -> float:
         sg = Direction(pos.direction).sign
-        px_eff = px - sg * (self.costs.spread / 2 + self.costs.slippage)
+        px_eff = px - sg * self.costs.half(px)
         pnl = (sg * (px_eff - pos.entry) - self.costs.commission_bps / 1e4 * (abs(pos.entry) + abs(px))) * pos.qty * self._mult(pos.instrument)
         self.store.db.execute("DELETE FROM paper_positions WHERE instrument=?", (pos.instrument,))
         self.store.set("paper_realized", self.store.get("paper_realized", 0.0) + pnl)

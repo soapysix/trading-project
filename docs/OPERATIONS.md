@@ -8,7 +8,7 @@
 | `feed` | `{"type": "csv", "dir": "data"}` reads `data/<SYMBOL>_<tf>.csv`, re-read every poll. `{"type": "synthetic"}` is a random walk for software testing only. |
 | `paper_start_balance` | Required for paper trading. Never guessed. |
 | `risk` | Provisional safeguards: per-trade risk, open risk, daily loss, positions, loss streak, leverage. |
-| `broker_limits` | Vest's official limits once you know them; the stricter value wins. |
+| `broker_limits` | Vest's official limits once you know them; the stricter value wins. Set `max_total_drawdown` (e.g. 0.04) to your account's floor. |
 | `costs`, `costs_verified` | Commission (bps per side), spread and slippage (price units), funding (bps per 8h). |
 | `enabled` | Initial setups/families (`null` = all implemented non-experimental). Afterwards use `bot strategy enable/disable`. |
 | `rr` | Fixed reward:risk for live signals (`null` = each setup's default). |
@@ -34,6 +34,8 @@ environment variables only; `.env` is git-ignored and values of secret-looking v
 | `bot optimize -s <spec>` | R:R sweep on the training slice, then validation, out-of-sample and walk-forward. |
 | `bot compare ict smc [--rr 2 --rr 3]` | Side-by-side comparison. |
 | `bot data import FILE --symbol S --tf 5m`, `bot data validate FILE --tf 5m` | Import/check candles (missing candles, bad rows). |
+| `bot data fetch BTCUSDT --start 2025-01 --end 2026-11`, `bot data registry` | Download Binance futures candles (external data); show every dataset's class and coverage. |
+| `bot validate` | Full validation of every setup and all reports (use `VESTBOT_CONFIG=config/research.json`). |
 | `bot instruments`, `bot live-check` | Instrument registry; what still locks live mode. |
 
 Research commands need real candles (`--data` or imported files). `--synthetic` runs them on random-walk data to test the software.

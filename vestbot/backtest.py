@@ -31,14 +31,20 @@ class Costs:
     spread: float = 0.0               # full bid/ask spread in price units
     slippage: float = 0.0             # per side, price units
     funding_bps_per_8h: float = 0.0   # charged on notional while holding
+    spread_bps: float = 0.0           # full spread as a fraction of price (added to `spread`)
+    slippage_bps: float = 0.0         # per side, fraction of price (added to `slippage`)
 
     @property
     def is_zero(self) -> bool:
         return not any(asdict(self).values())
 
+    def half(self, price: float) -> float:
+        """Half spread plus slippage paid on one side, in price units."""
+        return self.spread / 2 + self.slippage + (self.spread_bps / 2 + self.slippage_bps) / 1e4 * abs(price)
+
     def round_trip(self, price: float) -> float:
         """Estimated per-unit cost of entering and exiting at `price`."""
-        return 2 * self.commission_bps / 1e4 * abs(price) + self.spread + 2 * self.slippage
+        return 2 * self.commission_bps / 1e4 * abs(price) + 2 * self.half(price)
 
 
 @dataclass
@@ -66,6 +72,7 @@ class Trade:
     reason: str
     session: str
     regime: str
+    gross_r: float = 0.0   # before all costs, in units of the price-only stop distance
 
 
 def session_of(ts: pd.Timestamp) -> str:
@@ -73,60 +80,103 @@ def session_of(ts: pd.Timestamp) -> str:
     return "asia" if h < 7 else "london" if h < 13 else "new_york" if h < 21 else "late"
 
 
+_PREP: dict = {}
+
+
+def _prep(df):
+    """Arrays for a frame, cached (the research pipeline simulates the same frame thousands of times)."""
+    k = id(df)
+    if k not in _PREP or _PREP[k][0] is not df:
+        if len(_PREP) > 4:
+            _PREP.clear()
+        o, h, l, c = (np.ascontiguousarray(df[x].to_numpy(float)) for x in ("open", "high", "low", "close"))
+        _PREP[k] = (df, o, h, l, c, _atr(h, l, c), -h, -l)
+    return _PREP[k][1:]
+
+
+def _first_le(a, x, i, n):
+    """First j in [i, n) with a[j] <= x, else n."""
+    w = 16
+    while i < n:
+        hit = np.flatnonzero(a[i:min(i + w, n)] <= x)
+        if hit.size:
+            return i + int(hit[0])
+        i += w
+        w = min(w * 4, 8192)
+    return n
+
+
 def simulate(df: pd.DataFrame, signals: list[Signal], rr: float | None, costs: Costs, tf: str,
-             exits: ExitRules | None = None, start: int = 0, end: int | None = None, regime=None) -> list[Trade]:
+             exits: ExitRules | None = None, start: int = 0, end: int | None = None, regime=None,
+             presorted: bool = False, _force_slow: bool = False) -> list[Trade]:
     """Simulate signals whose bar is in [start, end). Open trades are closed at the last bar before `end`."""
     ex = exits or ExitRules()
-    o, h, l, c = (df[x].to_numpy(float) for x in ("open", "high", "low", "close"))
-    a = _atr(h, l, c)
+    managed = _force_slow or bool(ex.breakeven_at_r or ex.trail_atr or ex.partial_at_r)
+    o, h, l, c, a, nh, nl = _prep(df)
     n = len(df) if end is None else min(end, len(df))
     reg = regime if regime is not None else regimes(df)
-    half = costs.spread / 2 + costs.slippage
+    idx = df.index
     trades, free_at = [], -1
-    for s in sorted(signals, key=lambda x: x.bar):
+    for s in (signals if presorted else sorted(signals, key=lambda x: x.bar)):
         i = s.bar + 1
-        if s.bar < start or i >= n or s.bar < free_at:
+        if s.bar < start or s.bar < free_at:
             continue
+        if i >= n:
+            break
         sg = s.direction.sign
+        half = costs.half(o[i])
         fill = o[i] + sg * half
         dist = sg * (fill - s.stop)
         if dist <= 0:           # gapped through the invalidation level: no trade
             continue
         r_mult = rr or s.default_rr
         target, stop = fill + sg * r_mult * dist, s.stop
-        risk_unit = dist + costs.commission_bps / 1e4 * 2 * abs(fill) + half
+        comm = costs.commission_bps / 1e4
+        risk_unit = dist + comm * 2 * abs(fill) + half
         remaining, realized, partial_done = 1.0, 0.0, False
 
         def net(px, j):
             fund = costs.funding_bps_per_8h / 1e4 * abs(fill) * ((j - i + 1) * TF_MINUTES[tf] / 480)
-            return sg * (px - sg * half - fill) - costs.commission_bps / 1e4 * (abs(fill) + abs(px)) - fund
+            return sg * (px - sg * costs.half(px) - fill) - comm * (abs(fill) + abs(px)) - fund
 
         exit_px = reason = None
-        j = i
-        while j < n:
-            hi, lo = (h[j], l[j]) if sg > 0 else (-l[j], -h[j])   # direction-normalised extremes
-            if lo <= sg * stop:
-                gap = sg * o[j] < sg * stop
-                exit_px, reason = (o[j] if gap else stop), ("stop" if stop == s.stop else "trailed_stop")
-                break
-            if ex.partial_at_r and not partial_done and hi >= sg * (fill + sg * ex.partial_at_r * dist):
-                realized += ex.partial_frac * net(fill + sg * ex.partial_at_r * dist, j)
-                remaining, partial_done = 1 - ex.partial_frac, True
-            if hi >= sg * target:
-                exit_px, reason = target, "target"
-                break
-            # stop management takes effect from the next bar; stops only ever tighten
-            if ex.breakeven_at_r and hi >= sg * (fill + sg * ex.breakeven_at_r * dist):
-                stop = sg * max(sg * stop, sg * fill)
-            if ex.trail_atr:
-                stop = sg * max(sg * stop, sg * c[j] - ex.trail_atr * a[j])
-            j += 1
+        if not managed:
+            # vectorised search; identical rules to the managed loop below
+            lo_arr, hi_arr = (l, nh) if sg > 0 else (nh, l)          # stop when lo_arr <= sg*stop ; target when hi_arr <= -sg*target
+            js = _first_le(lo_arr, sg * stop, i, n)
+            jt = _first_le(hi_arr, -sg * target, i, min(js + 1, n))
+            if js < n and js <= jt:
+                j = js
+                exit_px, reason = (o[j] if sg * o[j] < sg * stop else stop), "stop"
+            elif jt < n:
+                j, exit_px, reason = jt, target, "target"
+        else:
+            j = i
+            while j < n:
+                hi, lo = (h[j], l[j]) if sg > 0 else (-l[j], -h[j])   # direction-normalised extremes
+                if lo <= sg * stop:
+                    gap = sg * o[j] < sg * stop
+                    exit_px, reason = (o[j] if gap else stop), ("stop" if stop == s.stop else "trailed_stop")
+                    break
+                if ex.partial_at_r and not partial_done and hi >= sg * (fill + sg * ex.partial_at_r * dist):
+                    realized += ex.partial_frac * net(fill + sg * ex.partial_at_r * dist, j)
+                    remaining, partial_done = 1 - ex.partial_frac, True
+                if hi >= sg * target:
+                    exit_px, reason = target, "target"
+                    break
+                # stop management takes effect from the next bar; stops only ever tighten
+                if ex.breakeven_at_r and hi >= sg * (fill + sg * ex.breakeven_at_r * dist):
+                    stop = sg * max(sg * stop, sg * fill)
+                if ex.trail_atr:
+                    stop = sg * max(sg * stop, sg * c[j] - ex.trail_atr * a[j])
+                j += 1
         if exit_px is None:
             j, exit_px, reason = n - 1, c[n - 1], "end_of_data"
         realized += remaining * net(exit_px, j)
-        trades.append(Trade(s.setup, s.instrument, s.direction.value, df.index[i], df.index[j], float(fill), float(exit_px),
+        raw_dist = sg * (o[i] - s.stop)
+        trades.append(Trade(s.setup, s.instrument, s.direction.value, idx[i], idx[j], float(fill), float(exit_px),
                             float(s.stop), float(target), r_mult, float(realized / risk_unit), j - i + 1, reason,
-                            session_of(df.index[i]), str(reg[s.bar])))
+                            session_of(idx[i]), str(reg[s.bar]), float(sg * (exit_px - o[i]) / raw_dist) if raw_dist > 0 else 0.0))
         free_at = j
     return trades
 
