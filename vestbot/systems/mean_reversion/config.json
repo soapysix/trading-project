@@ -1,0 +1,25 @@
+{
+  "_about": "Only in non-trending regimes; exits at the mean.",
+  "enabled": true,
+  "timeframes": [
+    "15m",
+    "1h"
+  ],
+  "filters": {
+    "markets": "all",
+    "regimes": [
+      "range_lowvol",
+      "range_highvol"
+    ],
+    "max_cost_r": 0.2
+  },
+  "risk": {
+    "risk_per_trade": 0.0025
+  },
+  "exit": {
+    "max_bars": 48
+  },
+  "geometry": {},
+  "disabled_entries": [],
+  "entries": {}
+}

@@ -1,0 +1,40 @@
+{
+  "_about": "Intraday sweep-and-displacement models.",
+  "enabled": true,
+  "timeframes": [
+    "15m"
+  ],
+  "filters": {
+    "markets": "all",
+    "regimes": null,
+    "max_cost_r": 0.2
+  },
+  "risk": {
+    "risk_per_trade": 0.0025
+  },
+  "exit": {
+    "rr": 2.0,
+    "max_bars": 96
+  },
+  "geometry": {},
+  "disabled_entries": [],
+  "entries": {},
+  "partners": {
+    "BINANCE-BTCUSDT": "BINANCE-ETHUSDT",
+    "BINANCE-ETHUSDT": "BINANCE-BTCUSDT",
+    "BINANCE-XAUUSDT": "BINANCE-XAGUSDT",
+    "BINANCE-XAGUSDT": "BINANCE-XAUUSDT",
+    "BINANCE-CLUSDT": "BINANCE-BZUSDT",
+    "BINANCE-BZUSDT": "BINANCE-CLUSDT",
+    "BINANCE-SPYUSDT": "BINANCE-QQQUSDT",
+    "BINANCE-QQQUSDT": "BINANCE-SPYUSDT",
+    "BINANCE-NVDAUSDT": "BINANCE-AMDUSDT",
+    "BINANCE-AMDUSDT": "BINANCE-NVDAUSDT",
+    "BINANCE-COINUSDT": "BINANCE-HOODUSDT",
+    "BINANCE-HOODUSDT": "BINANCE-COINUSDT",
+    "BINANCE-AVGOUSDT": "BINANCE-TSMUSDT",
+    "BINANCE-TSMUSDT": "BINANCE-AVGOUSDT",
+    "BINANCE-MSFTUSDT": "BINANCE-GOOGLUSDT",
+    "BINANCE-GOOGLUSDT": "BINANCE-MSFTUSDT"
+  }
+}

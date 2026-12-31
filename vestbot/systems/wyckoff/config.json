@@ -1,0 +1,23 @@
+{
+  "_about": "Trading ranges and volume. Needs real volume.",
+  "enabled": true,
+  "timeframes": [
+    "1h",
+    "4h"
+  ],
+  "filters": {
+    "markets": "all",
+    "regimes": null,
+    "max_cost_r": 0.2
+  },
+  "risk": {
+    "risk_per_trade": 0.0025
+  },
+  "exit": {
+    "rr": 2.0,
+    "max_bars": 120
+  },
+  "geometry": {},
+  "disabled_entries": [],
+  "entries": {}
+}

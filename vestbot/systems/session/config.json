@@ -1,0 +1,25 @@
+{
+  "_about": "Time-of-day ranges; flat at 16:00 New York.",
+  "enabled": true,
+  "timeframes": [
+    "15m"
+  ],
+  "filters": {
+    "markets": "all",
+    "regimes": null,
+    "max_cost_r": 0.2
+  },
+  "risk": {
+    "risk_per_trade": 0.0025
+  },
+  "exit": {
+    "rr": 2.0,
+    "flat_hour": 16.0,
+    "bar_hours": 0.25,
+    "day_bars": 64,
+    "week_bars": 480
+  },
+  "geometry": {},
+  "disabled_entries": [],
+  "entries": {}
+}

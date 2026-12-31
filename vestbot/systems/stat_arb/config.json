@@ -1,0 +1,122 @@
+{
+  "_about": "Two-legged spreads on synchronized hourly closes. Pairs chosen on economic grounds, not by past fit.",
+  "enabled": true,
+  "timeframes": [
+    "1h"
+  ],
+  "filters": {
+    "max_cost_r": 0.2,
+    "min_bars": 1000,
+    "min_synchronized": 0.98
+  },
+  "risk": {
+    "risk_per_trade": 0.0025
+  },
+  "exit": {
+    "stop_sd": 1.5
+  },
+  "disabled_entries": [],
+  "pairs": [
+    [
+      "BINANCE-BTCUSDT",
+      "BINANCE-ETHUSDT"
+    ],
+    [
+      "BINANCE-ETHUSDT",
+      "BINANCE-SOLUSDT"
+    ],
+    [
+      "BINANCE-XAUUSDT",
+      "BINANCE-XAGUSDT"
+    ],
+    [
+      "BINANCE-XAUUSDT",
+      "BINANCE-XPTUSDT"
+    ],
+    [
+      "BINANCE-CLUSDT",
+      "BINANCE-BZUSDT"
+    ],
+    [
+      "BINANCE-SPYUSDT",
+      "BINANCE-QQQUSDT"
+    ],
+    [
+      "BINANCE-SPYUSDT",
+      "BINANCE-IWMUSDT"
+    ],
+    [
+      "BINANCE-QQQUSDT",
+      "BINANCE-SMHUSDT"
+    ],
+    [
+      "BINANCE-NVDAUSDT",
+      "BINANCE-AMDUSDT"
+    ],
+    [
+      "BINANCE-NVDAUSDT",
+      "BINANCE-AVGOUSDT"
+    ],
+    [
+      "BINANCE-NVDAUSDT",
+      "BINANCE-TSMUSDT"
+    ],
+    [
+      "BINANCE-MSFTUSDT",
+      "BINANCE-GOOGLUSDT"
+    ],
+    [
+      "BINANCE-AMZNUSDT",
+      "BINANCE-METAUSDT"
+    ],
+    [
+      "BINANCE-COINUSDT",
+      "BINANCE-HOODUSDT"
+    ],
+    [
+      "BINANCE-MSTRUSDT",
+      "BINANCE-COINUSDT"
+    ],
+    [
+      "BINANCE-MUUSDT",
+      "BINANCE-SNDKUSDT"
+    ],
+    [
+      "BINANCE-CRWVUSDT",
+      "BINANCE-NBISUSDT"
+    ],
+    [
+      "BINANCE-MSTRUSDT",
+      "BINANCE-BTCUSDT"
+    ]
+  ],
+  "groups": {
+    "megacap": [
+      "BINANCE-AAPLUSDT",
+      "BINANCE-AMZNUSDT",
+      "BINANCE-MSFTUSDT",
+      "BINANCE-METAUSDT",
+      "BINANCE-GOOGLUSDT"
+    ],
+    "semis": [
+      "BINANCE-NVDAUSDT",
+      "BINANCE-AMDUSDT",
+      "BINANCE-AVGOUSDT",
+      "BINANCE-TSMUSDT",
+      "BINANCE-INTCUSDT",
+      "BINANCE-MUUSDT"
+    ],
+    "crypto": [
+      "BINANCE-BTCUSDT",
+      "BINANCE-ETHUSDT",
+      "BINANCE-SOLUSDT",
+      "BINANCE-HYPEUSDT"
+    ],
+    "index": [
+      "BINANCE-SPYUSDT",
+      "BINANCE-QQQUSDT",
+      "BINANCE-IWMUSDT",
+      "BINANCE-SMHUSDT"
+    ]
+  }
+}

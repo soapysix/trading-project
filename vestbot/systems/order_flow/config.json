@@ -1,0 +1,30 @@
+{
+  "_about": "Runs only on markets with trade-level data. Not order-book depth.",
+  "enabled": true,
+  "timeframes": [
+    "5m"
+  ],
+  "filters": {
+    "markets": [
+      "BINANCE-SOLUSDT",
+      "BINANCE-HYPEUSDT",
+      "BINANCE-XAGUSDT",
+      "BINANCE-CLUSDT",
+      "BINANCE-TSLAUSDT",
+      "BINANCE-NVDAUSDT"
+    ],
+    "regimes": null,
+    "max_cost_r": 0.2
+  },
+  "risk": {
+    "risk_per_trade": 0.0025
+  },
+  "exit": {
+    "rr": 1.5,
+    "exit_delta": 0.3,
+    "max_bars": 24
+  },
+  "geometry": {},
+  "disabled_entries": [],
+  "entries": {}
+}

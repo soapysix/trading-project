@@ -1,0 +1,91 @@
+{
+ "_comment": "Written and frozen BEFORE any candle after 2026-11-30 was opened. Changing this file breaks the freeze.",
+ "version": 1,
+ "unseen_from": "2026-12-01",
+ "looks": [
+  {
+   "date": "2027-06-30",
+   "alpha": 0.01
+  },
+  {
+   "date": "2027-12-01",
+   "alpha": 0.04
+  }
+ ],
+ "min_trades": 100,
+ "futility_t": -2.0,
+ "decision_rule": "Each system is ONE hypothesis: mean net R per trade above zero, over all its entry rules, markets and timeframes, after all assumed costs. One-sided test on daily sums (Newey-West, 5 lags), Holm correction over the ten systems at each look (valid under any correlation between systems). The two looks share a 5% error rate. Earlier numbers are interim: they can stop a system for futility (t <= -2 with at least 100 trades) but can never confirm one.",
+ "not_tested": "Single entry rules, markets, timeframes, sessions and regimes are descriptive only. Picking the best of them would need its own new hypothesis and later data.",
+ "hypotheses": [
+  {
+   "id": "H1",
+   "system": "ict",
+   "idea": "Sweeps of resting orders followed by displacement mark forced exits, after which price continues away from the sweep.",
+   "scope": "15m",
+   "claim": "mean net R per trade > 0"
+  },
+  {
+   "id": "H2",
+   "system": "smc",
+   "idea": "After a confirmed structure break, buying the discount part of the leg gets a better price in a continuing move.",
+   "scope": "15m, 1h",
+   "claim": "mean net R per trade > 0"
+  },
+  {
+   "id": "H3",
+   "system": "wyckoff",
+   "idea": "Volume behaviour at the edges of trading ranges shows large-player accumulation or distribution before the move.",
+   "scope": "1h, 4h",
+   "claim": "mean net R per trade > 0"
+  },
+  {
+   "id": "H4",
+   "system": "trend",
+   "idea": "Returns persist: rare large trends pay for many small losses when no target caps them.",
+   "scope": "1h, 4h",
+   "claim": "mean net R per trade > 0"
+  },
+  {
+   "id": "H5",
+   "system": "mean_reversion",
+   "idea": "In non-trending regimes, stretched prices return to their average faster than costs accumulate.",
+   "scope": "15m, 1h",
+   "claim": "mean net R per trade > 0"
+  },
+  {
+   "id": "H6",
+   "system": "session",
+   "idea": "Liquidity changes at session opens create repeatable range breaks and failed breaks.",
+   "scope": "15m",
+   "claim": "mean net R per trade > 0"
+  },
+  {
+   "id": "H7",
+   "system": "momentum",
+   "idea": "Unusually strong recent moves, scaled by volatility, continue for hours to a few days.",
+   "scope": "1h, 4h",
+   "claim": "mean net R per trade > 0"
+  },
+  {
+   "id": "H8",
+   "system": "order_flow",
+   "idea": "Aggressive volume that fails to move price precedes a reversal.",
+   "scope": "5m, markets with trade-level data",
+   "claim": "mean net R per trade > 0"
+  },
+  {
+   "id": "H9",
+   "system": "volatility",
+   "idea": "Quiet periods are followed by expansion in the direction of the first strong bar.",
+   "scope": "1h",
+   "claim": "mean net R per trade > 0"
+  },
+  {
+   "id": "H10",
+   "system": "stat_arb",
+   "idea": "Economically linked markets that drift apart converge again.",
+   "scope": "1h pairs",
+   "claim": "mean net R per trade > 0"
+  }
+ ]
+}

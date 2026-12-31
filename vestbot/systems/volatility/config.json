@@ -1,0 +1,21 @@
+{
+  "_about": "Quiet-to-active transitions.",
+  "enabled": true,
+  "timeframes": [
+    "1h"
+  ],
+  "filters": {
+    "markets": "all",
+    "regimes": null,
+    "max_cost_r": 0.2
+  },
+  "risk": {
+    "risk_per_trade": 0.0025
+  },
+  "exit": {
+    "max_bars": 24
+  },
+  "geometry": {},
+  "disabled_entries": [],
+  "entries": {}
+}
