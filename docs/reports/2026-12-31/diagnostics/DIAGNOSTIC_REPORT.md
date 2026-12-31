@@ -1,5 +1,7 @@
 # Why every setup failed: diagnostic report
 
+> **Correction, added later on 2026-12-31:** the Sandisk (SNDK) candles used here miss an 8-for-1 split on 2026-11-20. Corrected, that market's result changes from -0.083R to -0.036R and the pooled result by 0.001R; the conclusions stand. See the [platform report](../platform/PLATFORM_REPORT.md).
+
 2026-12-31. External Binance data (`COMPARABLE_EXTERNAL`), **not Vest prices**. No strategy rule was changed and nothing was optimised.
 **No strategy is approved for live trading.** Full tables: [tables.md](tables.md).
 

@@ -96,3 +96,16 @@ The agent starts at login and is restarted if it exits. Logs: `var/bot.log.jsonl
 ## Files
 
 `var/bot.sqlite` holds trades, order events, signals and switches. `var/notifications.jsonl` is the notification history.
+
+## Ten-system platform (paper only)
+
+| Command | What it does |
+|---|---|
+| `bot platform update` | downloads finished days, paper trades all systems, extends each ledger, rebuilds reports and dashboards |
+| `bot platform update --offline` | the same without downloading |
+| `bot platform status` | systems, pauses, hypothesis verdicts, account balances |
+| `bot platform pause SYSTEM "reason"` / `unpause SYSTEM` | keeps a system out of the shared account; its own paper record continues |
+
+Ledgers are in `var/platform/ledger/<system>/trades.csv`, dashboards in `var/platform/report/dashboards/`. The command exits with an error if a recorded trade no
+longer reproduces or a system fails. A fresh machine first needs the history: `bot data fetch` (see DATA.md), and for order flow the October and November 2026
+features (`vestbot.platform.flow.build`). A warning about a possible split means `config/corporate_actions.json` needs an entry. The launchd installer also schedules the update daily at 09:17.

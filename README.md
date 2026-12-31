@@ -18,13 +18,16 @@ requirements in [docs/LIVE_CHECKLIST.md](docs/LIVE_CHECKLIST.md) are met.
 | Service | 24/7 loop, heartbeat, health checks, stale-data and disconnect handling, graceful shutdown, launchd files. |
 | CLI | start/stop/status/health/strategies/signals/positions/risk/report/backtest/optimize/compare/kill and more. |
 | Real-data research | CSV importer with format/zone detection and quality checks, classified data registry, per-instrument fee registry, full validation pipeline with eight reports. |
-| Tests | 134 automated tests (`pytest`). |
+| Ten-system platform | ICT, SMC, Wyckoff, trend, mean reversion, session, momentum, order flow, volatility and statistical arbitrage run independently with 81 entry rules, own exits, ledgers and dashboards, one shared $500 account simulation and a portfolio manager. `bot platform update` paper trades finished days. See [checklist](docs/PLATFORM_CHECKLIST.md) and [first report](docs/reports/2026-12-31/platform/PLATFORM_REPORT.md). |
+| Tests | 228 automated tests (`pytest`). |
 
 ## What is NOT done, and why
 
 * **No Vest price history.** Research runs on Binance futures candles for 46 contracts that share an underlying with a Vest market
   (`COMPARABLE_EXTERNAL`, never presented as Vest data). FX and index markets have no data. See [docs/DATA.md](docs/DATA.md) and
   [docs/COVERAGE_AND_FEES.md](docs/COVERAGE_AND_FEES.md). Results: [docs/reports](docs/reports).
+* **None of the ten systems made money after costs in unseen December 2026 data.** Eight are stopped for futility.
+* **The ten-system paper run is one day behind**, because its data archive is published daily. Real-time paper trading needs a data source.
 * **No profitable strategy has been found.** Entries do little better than random timing and costs exceed what they earn. See the
   [diagnostic report](docs/reports/2026-12-31/diagnostics/DIAGNOSTIC_REPORT.md). Nothing is approved for live trading.
 * **Live data source for 24/7 operation is undecided.** The service reads candles from a feed. Implemented feeds: `csv`
@@ -36,8 +39,7 @@ requirements in [docs/LIVE_CHECKLIST.md](docs/LIVE_CHECKLIST.md) are met.
 * **Vest does not offer API trading on funded accounts, and its terms neither allow nor ban browser bots.** Open questions for Vest:
   [docs/VEST_COMPLIANCE.md](docs/VEST_COMPLIANCE.md).
 * **Drawdown calculation: UNVERIFIED.** Whether Vest's $490 floor is fixed or trailing is not confirmed; the $492.50 internal floor is a provisional assumption, not a Vest rule.
-* **57 listed concepts are not implemented** (`bot strategies --all`): order flow and SMT/pairs need data that candles cannot
-  provide; market profile, Elliott, harmonics, Gann and several patterns have no formal rules written yet.
+* **57 concepts in the older single-strategy engine are not implemented** (`bot strategies --all`); order flow, SMT and pairs exist only in the ten-system platform; market profile, Elliott, harmonics, Gann and several patterns have no formal rules written yet.
 * **macOS launchd install was written but not run** (built on Linux).
 * Limit entries exist in the adapter interface but the paper engine places market entries only.
 

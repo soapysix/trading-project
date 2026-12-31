@@ -1,0 +1,11 @@
+id,system,trades,gross_expectancy,net_expectancy,t,p,days,se_per_trade,verdict
+H1,ict,20502,-0.023342,-0.1113,-4.6582,0.99997,30,0.023894,STOPPED: futility
+H2,smc,11650,-0.00818,-0.082797,-6.0609,1,30,0.013661,STOPPED: futility
+H3,wyckoff,2686,-0.042819,-0.10359,-3.2533,0.99855,30,0.031843,STOPPED: futility
+H4,trend,5058,-0.12262,-0.17194,-1.5065,0.92862,30,0.11413,WAIT: no decision yet
+H5,mean_reversion,9094,-0.030618,-0.11582,-5.9736,1,30,0.019389,STOPPED: futility
+H6,session,4686,-0.013436,-0.079912,-2.3161,0.98609,30,0.034503,STOPPED: futility
+H7,momentum,2903,-0.11967,-0.15993,-2.039,0.97467,30,0.078438,STOPPED: futility
+H8,order_flow,3215,-0.019583,-0.12463,-5.3335,0.99999,30,0.023367,STOPPED: futility
+H9,volatility,3123,0.022394,-0.026995,-0.51214,0.69378,30,0.05271,WAIT: no decision yet
+H10,stat_arb,249,-0.11126,-0.19767,-2.5127,0.9911,30,0.078671,STOPPED: futility

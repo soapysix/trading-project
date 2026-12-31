@@ -14,6 +14,10 @@ Python trading bot for Vest Markets perpetuals. Paper mode works; live mode is l
 * Risk limits in `config/paper.json` ($500 account: 0.25% default / 0.5% ceiling per trade, 0.5% open, 1 position, $2.50 daily, 2-loss pause, $492.50 emergency floor, 1x) are not to be loosened without being asked. The drawdown calculation stays marked UNVERIFIED (`drawdown_confirmed: false`) until Vest confirms it or the owner provides a screenshot of the official account rules; $492.50 is a provisional internal floor, never a Vest rule.
 * No strategy is approved for live trading; everything stays in research or paper mode.
 * The holdout is spent: all data up to 2026-11-30 has been viewed (docs/reports/2026-12-31/diagnostics). Never use it again to select setups or parameters; only later data can confirm a hypothesis.
+* The ten systems (`vestbot/systems/`) are FROZEN by `config/platform_freeze.json`; `bot platform update` refuses to run if a fingerprinted file changes. Never re-freeze to get past that.
+  A changed rule is a new hypothesis version that only data after its own freeze can test. Data corrections go in `config/corporate_actions.json`, never in a rule.
+* Data after 2026-11-30 may judge only the hypotheses in `config/hypotheses.json`, on their decision dates. Never use it to choose rules, markets or parameters.
+* Systems stay independent: no system may import or require another. The portfolio manager may pause a system, never edit it.
 * A setup is "implemented" only with a mathematical definition, a real detector and a passing causality test. Otherwise register it with `stub()`.
 
 ## Commands
@@ -35,6 +39,9 @@ bot --help
 * `vestbot/risk.py`, `execution.py` - sizing/limits, broker interface, paper broker, order state machine.
 * `vestbot/vest_ui.py` - locked Playwright adapter. `daemon.py` - service loop. `cli.py` - `bot` commands.
 * `config/` - profiles, instrument registry, empty selector map. `deploy/` - launchd.
+
+* `vestbot/platform/` - system contract and simulator (`base.py`), `runner.py`, `freeze.py`, `evaluate.py`, `portfolio.py` (accounts, manager), `update.py` (daily paper run, ledger), `report.py`, `flow.py` (order-flow features).
+* `vestbot/corporate.py` - split adjustment and detection.
 
 ## Conventions
 

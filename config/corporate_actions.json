@@ -1,0 +1,6 @@
+{
+ "_comment": "Splits missing from the raw archive. Applied to candles BEFORE `time` (prices divided, volume multiplied by `ratio`). A data correction, not a trading rule.",
+ "splits": [
+  {"data_symbol": "BINANCE-SNDKUSDT", "time": "2026-11-20T02:45:00Z", "ratio": 8, "evidence": "Contract suspended 01:05-02:45 UTC with zero volume; 736.99 before, 91.74 after (8.03x). Sandisk 8-K of 2026-10-29: eight-for-one split, adjusted trading from 2026-11-20."}
+ ]
+}

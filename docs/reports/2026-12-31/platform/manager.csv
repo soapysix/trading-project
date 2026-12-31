@@ -1,0 +1,11 @@
+system,status,reason,trades,open,last_signal
+ict,PAUSED,quality: net result significantly negative after 3675 trades (t -2.0),20502,172,2026-12-30 23:30:00+00:00
+smc,PAUSED,quality: net result significantly negative after 2175 trades (t -2.2),11650,83,2026-12-30 23:30:00+00:00
+wyckoff,PAUSED,quality: net result significantly negative after 425 trades (t -2.9),2686,125,2026-12-30 22:00:00+00:00
+trend,PAUSED,quality: net result significantly negative after 775 trades (t -3.2),5058,333,2026-12-30 22:00:00+00:00
+mean_reversion,PAUSED,quality: net result significantly negative after 1575 trades (t -3.1),9094,22,2026-12-30 23:30:00+00:00
+session,PAUSED,risk: its own paper account reached the safety floor,4686,2,2026-12-30 20:45:00+00:00
+momentum,PAUSED,quality: net result significantly negative after 475 trades (t -4.4),2903,121,2026-12-30 22:00:00+00:00
+order_flow,PAUSED,quality: net result significantly negative after 550 trades (t -3.6),3215,3,2026-12-30 23:35:00+00:00
+volatility,PAUSED,risk: its own paper account reached the safety floor,3123,77,2026-12-30 22:00:00+00:00
+stat_arb,PAUSED,its hypothesis was stopped for futility,249,16,2026-12-30 19:00:00+00:00

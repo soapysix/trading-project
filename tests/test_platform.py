@@ -267,3 +267,34 @@ def test_development_never_reads_unseen_candles(tmp_path):
     df.index.name = "time"
     df.to_csv(tmp_path / "BINANCE-BTCUSDT_5m.csv")
     assert Markets("development", tmp_path).get("BINANCE-BTCUSDT", "5m").index[-1] < CUTOFF
+
+
+def test_split_adjustment():
+    from vestbot import corporate as co
+    ix = pd.date_range(T0, periods=6, freq="5min")
+    df = pd.DataFrame({k: [800., 808, 800, 100, 101, 100] for k in ("open", "high", "low", "close")} | {"volume": 8.}, index=ix)
+    act = [dict(data_symbol="S", time=str(ix[3]), ratio=8)]
+    assert co.suspected(df)
+    a, n = co.adjust(df, "S", act)
+    assert n == 1 and list(a.close) == [100, 101, 100, 100, 101, 100] and a.volume.iloc[0] == 64 and not co.suspected(a)
+    assert co.adjust(a, "S", act)[1] == 0 and co.adjust(df, "T", act)[1] == 0      # safe to repeat, other markets untouched
+    b = co.adjust_new(df, "S", T0, act)
+    assert list(b.close) == [800, 808, 800, 800, 808, 800]
+
+
+def test_ledger_is_append_only(tmp_path):
+    from vestbot.platform.update import ledger
+    a = frame_of([mk("ict", "M", "long", 0, 1, .5), mk("ict", "M", "long", 5, 1, -1)])
+    assert ledger(a, tmp_path) == [] and ledger(a, tmp_path) == []
+    b = pd.concat([a, frame_of([mk("ict", "M", "long", 9, 1, 1)])], ignore_index=True)
+    assert ledger(b, tmp_path) == [] and len(pd.read_csv(tmp_path / "ict" / "trades.csv")) == 3
+    b.loc[b.index[0], "net_r"] = 9
+    assert "1 changed" in ledger(b, tmp_path)[0]
+    assert pd.read_csv(tmp_path / "ict" / "trades.csv").net_r.iloc[0] == .5
+
+
+def test_stuck_account_is_reported_as_stopped():
+    from vestbot.platform.report import stopped
+    r = pf.replay(frame_of([mk("ict", "M", "long", 24 * i, 1, v) for i, v in enumerate([.45, -1, -1, -1, -1, -1, -1, -1, -1])]), LIM)
+    assert stopped(r, LIM) is not None
+    assert stopped(pf.replay(frame_of([mk("ict", "M", "long", 0, 1, 1)]), LIM), LIM) is None

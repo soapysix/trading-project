@@ -1,0 +1,77 @@
+system,value,trades,gross_expectancy,net_expectancy,win_rate,t,by,suitable,period
+ict,range_highvol,53098,0.01322,-0.066428,0.34649,-5.5883,regime,unsuitable,development
+ict,range_lowvol,51801,0.020258,-0.082683,0.33331,-6.9356,regime,unsuitable,development
+ict,trend_highvol,68638,0.007218,-0.068225,0.34755,-6.2912,regime,unsuitable,development
+ict,trend_lowvol,27319,-0.011564,-0.11249,0.32223,-7.9257,regime,unsuitable,development
+mean_reversion,range_highvol,46133,-0.0014548,-0.074637,0.46581,-6.2565,regime,unsuitable,development
+mean_reversion,range_lowvol,38547,-0.017888,-0.11558,0.41448,-8.5425,regime,unsuitable,development
+momentum,range_highvol,5793,0.084344,0.050926,0.37235,1.5191,regime,no evidence,development
+momentum,range_lowvol,7334,0.041037,-0.0062108,0.32247,-0.20553,regime,no evidence,development
+momentum,trend_highvol,9402,0.048231,0.017278,0.3479,0.47799,regime,no evidence,development
+momentum,trend_lowvol,6503,0.026866,-0.018931,0.31355,-0.41086,regime,no evidence,development
+order_flow,range_highvol,1660,-0.04894,-0.15162,0.37711,-6.5463,regime,unsuitable,development
+order_flow,range_lowvol,1769,-0.011761,-0.13576,0.38044,-4.3552,regime,unsuitable,development
+order_flow,trend_highvol,1949,-0.023614,-0.11892,0.3843,-6.263,regime,unsuitable,development
+order_flow,trend_lowvol,848,-0.029783,-0.15341,0.38325,-4.6266,regime,unsuitable,development
+session,range_highvol,13630,0.018123,-0.045496,0.38584,-2.6914,regime,no evidence,development
+session,range_lowvol,9633,0.017247,-0.060782,0.35192,-2.5151,regime,no evidence,development
+session,trend_highvol,17162,-0.0050325,-0.064941,0.38405,-4.1611,regime,unsuitable,development
+session,trend_lowvol,5742,-0.0015,-0.075001,0.35092,-2.7986,regime,no evidence,development
+smc,range_highvol,30228,0.0048319,-0.059466,0.33277,-5.1612,regime,unsuitable,development
+smc,range_lowvol,39100,0.0079901,-0.075593,0.31189,-6.7021,regime,unsuitable,development
+smc,trend_highvol,30593,-0.011037,-0.076472,0.32612,-6.5894,regime,unsuitable,development
+smc,trend_lowvol,16845,-0.0066476,-0.090579,0.30899,-7.0619,regime,unsuitable,development
+stat_arb,range_highvol,599,-0.03682,-0.13521,0.43072,-2.1578,regime,no evidence,development
+stat_arb,range_lowvol,634,-0.066572,-0.15468,0.42587,-2.9311,regime,no evidence,development
+stat_arb,trend_highvol,1253,-0.074097,-0.16456,0.44214,-4.2172,regime,unsuitable,development
+stat_arb,trend_lowvol,538,0.023304,-0.061949,0.46283,-1.1064,regime,no evidence,development
+trend,range_highvol,12128,0.095966,0.049033,0.31901,1.0053,regime,no evidence,development
+trend,range_lowvol,16412,0.11231,0.052318,0.28175,1.0946,regime,no evidence,development
+trend,trend_highvol,12339,0.040184,-0.0018833,0.29686,-0.042751,regime,no evidence,development
+trend,trend_lowvol,9606,0.012053,-0.045202,0.26192,-0.7749,regime,no evidence,development
+volatility,range_highvol,8224,0.058102,0.013738,0.40212,0.5512,regime,no evidence,development
+volatility,range_lowvol,8124,0.034128,-0.019063,0.3934,-0.75304,regime,no evidence,development
+volatility,trend_highvol,11629,-0.0043587,-0.046287,0.36865,-2.2038,regime,no evidence,development
+volatility,trend_lowvol,5117,0.0055273,-0.048039,0.3762,-1.8536,regime,no evidence,development
+wyckoff,range_highvol,5932,-0.022806,-0.079103,0.32519,-3.7973,regime,unsuitable,development
+wyckoff,range_lowvol,7177,0.0012923,-0.061549,0.32423,-2.9808,regime,no evidence,development
+wyckoff,trend_highvol,10547,-0.00371,-0.060258,0.32218,-2.9511,regime,no evidence,development
+wyckoff,trend_lowvol,5289,-0.020652,-0.085391,0.30649,-3.4039,regime,unsuitable,development
+ict,range_highvol,5500,-0.022375,-0.10064,0.33709,-4.3781,regime,unsuitable,prospective
+ict,range_lowvol,5331,-0.045189,-0.14744,0.31345,-3.584,regime,unsuitable,prospective
+ict,trend_highvol,6437,-0.023357,-0.099761,0.33494,-2.6679,regime,no evidence,prospective
+ict,trend_lowvol,3234,0.011057,-0.09282,0.33024,-3.9017,regime,unsuitable,prospective
+mean_reversion,range_highvol,4996,-0.074555,-0.14918,0.42454,-4.6929,regime,unsuitable,prospective
+mean_reversion,range_lowvol,4098,0.022948,-0.075157,0.41142,-2.7245,regime,no evidence,prospective
+momentum,range_highvol,543,-0.00061708,-0.03162,0.34622,-0.45386,regime,no evidence,prospective
+momentum,range_lowvol,897,-0.14595,-0.19308,0.2709,-2.1616,regime,no evidence,prospective
+momentum,trend_highvol,707,-0.11337,-0.14406,0.28147,-1.6527,regime,no evidence,prospective
+momentum,trend_lowvol,756,-0.1799,-0.22762,0.29365,-2.2434,regime,no evidence,prospective
+order_flow,range_highvol,828,-0.04499,-0.14417,0.38285,-3.8991,regime,unsuitable,prospective
+order_flow,range_lowvol,863,-0.00018714,-0.11965,0.38586,-5.6968,regime,unsuitable,prospective
+order_flow,trend_highvol,1041,-0.0036314,-0.09604,0.4073,-2.273,regime,no evidence,prospective
+order_flow,trend_lowvol,483,-0.045062,-0.16165,0.36853,-3.205,regime,unsuitable,prospective
+session,range_highvol,1428,0.039137,-0.02255,0.41457,-0.45085,regime,no evidence,prospective
+session,range_lowvol,911,-0.047846,-0.12546,0.32162,-1.5666,regime,no evidence,prospective
+session,trend_highvol,1648,-0.016628,-0.07803,0.38167,-2.0857,regime,no evidence,prospective
+session,trend_lowvol,699,-0.068466,-0.14217,0.32475,-1.1701,regime,no evidence,prospective
+smc,range_highvol,3155,0.0094825,-0.053384,0.34548,-2.4203,regime,no evidence,prospective
+smc,range_lowvol,3958,-0.024304,-0.10863,0.30344,-5.6198,regime,unsuitable,prospective
+smc,trend_highvol,2752,-0.011942,-0.079142,0.32522,-3.8592,regime,unsuitable,prospective
+smc,trend_lowvol,1785,0.0021559,-0.083136,0.30924,-2.6137,regime,no evidence,prospective
+stat_arb,range_highvol,46,-0.22491,-0.32751,0.36957,-2.1896,regime,too few trades,prospective
+stat_arb,range_lowvol,51,-0.10877,-0.19408,0.45098,-1.6886,regime,too few trades,prospective
+stat_arb,trend_highvol,80,0.11719,0.031997,0.525,0.41334,regime,too few trades,prospective
+stat_arb,trend_lowvol,72,-0.29426,-0.37246,0.36111,-2.1371,regime,too few trades,prospective
+trend,range_highvol,1172,0.015089,-0.027062,0.31485,-0.32514,regime,no evidence,prospective
+trend,range_lowvol,1916,-0.14772,-0.20338,0.26096,-1.4206,regime,no evidence,prospective
+trend,trend_highvol,988,-0.14023,-0.18124,0.27227,-1.8362,regime,no evidence,prospective
+trend,trend_lowvol,982,-0.2203,-0.27413,0.24542,-1.849,regime,no evidence,prospective
+volatility,range_highvol,781,0.19419,0.15162,0.46607,1.8484,regime,no evidence,prospective
+volatility,range_lowvol,879,0.010461,-0.044045,0.39249,-0.79243,regime,no evidence,prospective
+volatility,trend_highvol,891,-0.055524,-0.099311,0.35129,-1.5353,regime,no evidence,prospective
+volatility,trend_lowvol,572,-0.072458,-0.13203,0.34266,-1.8042,regime,no evidence,prospective
+wyckoff,range_highvol,528,-0.01936,-0.07274,0.32197,-1.0901,regime,no evidence,prospective
+wyckoff,range_lowvol,782,-0.063482,-0.12524,0.30307,-2.6016,regime,no evidence,prospective
+wyckoff,trend_highvol,730,-0.11331,-0.17274,0.26986,-2.7984,regime,no evidence,prospective
+wyckoff,trend_lowvol,646,0.042674,-0.024475,0.31889,-0.24614,regime,no evidence,prospective

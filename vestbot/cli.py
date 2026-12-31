@@ -548,6 +548,7 @@ def data_validate(path, tf, tz):
 @click.option("--end", required=True, help="YYYY-MM")
 def data_fetch(symbols, tf, start, end):
     """Download Binance USDT-M futures candles (a PROXY, not Vest prices), e.g. BTCUSDT."""
+    from .corporate import adjust_file
     from .importer import save
     from .sources import binance_um
     d = Config.load().feed.get("dir", "data")
@@ -559,7 +560,11 @@ def data_fetch(symbols, tf, start, end):
         if missing:
             click.secho(f"  months not available: {missing}", fg="yellow")
         if rep.ok:
-            click.echo(f"  wrote {save(df, out, rep.symbol, tf)}")
+            path = save(df, out, rep.symbol, tf)
+            n, odd = adjust_file(path, rep.symbol)
+            click.echo(f"  wrote {path}" + (f" ({n} split adjusted)" if n else ""))
+            if odd:
+                click.secho(f"  POSSIBLE UNREGISTERED SPLIT (config/corporate_actions.json): {odd}", fg="red")
             f = out / "import_reports.json"
             all_ = json.loads(f.read_text()) if f.exists() else {}
             all_[f"{rep.symbol}_{tf}"] = rep.to_dict() | {"missing_months": missing}
@@ -643,6 +648,105 @@ def instruments():
     table([{"symbol": i.symbol, "class": i.asset_class, "status": i.status, "funded_lev": i.max_leverage, "taker_bps": i.commission_bps, "verified": i.verified, "live_ready": i.live_ready(),
             "missing": ", ".join(i.missing_specs()) or "-"} for i in Config.load().instruments().values()])
     click.echo("\nOnly rows marked verified (copied from Vest's own specifications) with nothing missing can be used in live mode.")
+
+
+# ------------------------------------------------------------------ ten-system platform
+@main.group()
+def platform():
+    """Ten independent trading systems in paper mode, with a shared-account simulation."""
+
+
+def _phome():
+    h = Config.load().path("platform")
+    h.mkdir(parents=True, exist_ok=True)
+    return h
+
+
+def _manual(home, set_=None):
+    f = home / "manager.json"
+    cur = json.loads(f.read_text()) if f.exists() else {}
+    if set_ is not None:
+        cur.update(set_)
+        cur = {k: v for k, v in cur.items() if v}
+        f.write_text(json.dumps(cur, indent=1))
+    return cur
+
+
+@platform.command("update")
+@click.option("--offline", is_flag=True, help="Replay the candles already downloaded.")
+@click.option("--out", default=None, help="report directory (default var/platform/report)")
+def platform_update(offline, out):
+    """Download finished days, paper trade all ten systems, rebuild reports and dashboards."""
+    from .platform import report as rp, runner, update as up
+    home = _phome()
+    dev, src = home / "development.pkl", ROOT / "data"
+    if not offline:
+        up.prepare()
+    if not dev.exists() or any(f.stat().st_mtime > dev.stat().st_mtime for f in src.glob("*_5m.csv")):
+        click.echo("replaying the retired history for comparison")
+        tr, errs, _ = runner.run("development", log=click.echo)
+        if errs:
+            raise click.ClickException(f"development run failed: {errs[0]}")
+        tr.to_pickle(dev)
+    fi = home / "fetch.json"
+    tr, errs, cov, problems, info = up.update(home / "ledger", not offline, log=click.echo)
+    if info:
+        fi.write_text(json.dumps(info))
+    info = info or json.loads(fi.read_text())
+    for e in errs:
+        click.secho(f"SYSTEM ERROR {e[0]} {e[1]} {e[2]}: {e[3]}", fg="red")
+    for x in problems:
+        click.secho(f"LEDGER MISMATCH {x}", fg="red")
+    o = Path(out) if out else home / "report"
+    r = rp.build(pd.read_pickle(dev), tr, cov, now_utc(), o, _manual(home), info)
+    (home / "last_report").write_text(str(o.resolve()))
+    _platform_tables(o)
+    click.secho(f"dashboards: {o / 'dashboards' / 'index.html'}", fg="green")
+    if errs or problems:
+        sys.exit(1)
+
+
+def _platform_tables(o):
+    st, h, c = (pd.read_csv(o / f"{x}.csv") for x in ("manager", "hypotheses", "systems"))
+    c = c[c.period == "prospective"].set_index("system")
+    table([{"system": s.system, "status": s.status, "trades": s.trades, "gross_r": c.gross_expectancy.get(s.system), "net_r": c.net_expectancy.get(s.system),
+            "hypothesis": h.set_index("system").verdict[s.system]} for s in st.itertuples()])
+
+
+@platform.command("status")
+def platform_status():
+    """Systems, pauses and hypothesis verdicts from the last update."""
+    from .platform import freeze
+    c = freeze.changed()
+    click.echo("rules: " + ("NOT FROZEN" if c is None else "frozen and unchanged" if not c else f"CHANGED SINCE THE FREEZE: {c}"))
+    ptr = _phome() / "last_report"
+    o = Path(ptr.read_text()) if ptr.exists() else _phome() / "report"
+    if not (o / "manager.csv").exists():
+        raise click.ClickException("no results yet: run `bot platform update`")
+    _platform_tables(o)
+    a = pd.read_csv(o / "accounts.csv")
+    table(a[(a.period == "prospective")][["account", "kind", "trades", "pnl", "end", "max_drawdown", "halted_at"]].to_dict("records"))
+    click.echo("Vest drawdown calculation: UNVERIFIED. Live execution: disabled.")
+
+
+@platform.command("pause")
+@click.argument("system")
+@click.argument("reason", default="paused by the owner")
+def platform_pause(system, reason):
+    """Keep SYSTEM out of the shared account from the next update. Its own paper record continues."""
+    from .platform.base import SYSTEMS
+    if system not in SYSTEMS:
+        raise click.ClickException(f"unknown system; choose from {', '.join(SYSTEMS)}")
+    _manual(_phome(), {system: f"{now_utc():%Y-%m-%dT%H:%M:%SZ} {reason}"})
+    click.echo(f"{system} paused")
+
+
+@platform.command("unpause")
+@click.argument("system")
+def platform_unpause(system):
+    """Lift a manual pause. Pauses set by the risk or quality rules stay."""
+    _manual(_phome(), {system: None})
+    click.echo(f"manual pause of {system} lifted")
 
 
 def entry():
