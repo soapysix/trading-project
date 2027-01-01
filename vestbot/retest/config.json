@@ -1,0 +1,55 @@
+{
+ "_about": "Measures are in ATR(14) or candles. as_drawn was read off the owner's example chart. relaxed loosens the same rules; it was chosen by counting signals only, before any result was seen.",
+ "enabled": true,
+ "timeframes": [
+  "5m",
+  "15m",
+  "1h"
+ ],
+ "filters": {
+  "markets": [
+   "BINANCE-XAUUSDT"
+  ],
+  "regimes": null,
+  "max_cost_r": 0.2
+ },
+ "risk": {
+  "risk_per_trade": 0.0025
+ },
+ "exit": {
+  "rr": 2.0,
+  "max_bars": 96
+ },
+ "geometry": {},
+ "disabled_entries": [],
+ "entries": {
+  "as_drawn": {
+   "lookback": 24,
+   "peak_age": 6,
+   "touches": 2,
+   "touch_atr": 0.25,
+   "body_share": 0.7,
+   "break_atr": 1.5,
+   "min_wait": 3,
+   "max_wait": 36,
+   "away_atr": 1.0,
+   "reach_atr": 0.1,
+   "wick_share": 0.6,
+   "reject_atr": 0.5
+  },
+  "relaxed": {
+   "lookback": 48,
+   "peak_age": 6,
+   "touches": 2,
+   "touch_atr": 0.5,
+   "body_share": 0.6,
+   "break_atr": 1.2,
+   "min_wait": 3,
+   "max_wait": 48,
+   "away_atr": 0.75,
+   "reach_atr": 0.25,
+   "wick_share": 0.5,
+   "reject_atr": 0.4
+  }
+ }
+}

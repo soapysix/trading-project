@@ -1,0 +1,19 @@
+{
+ "system": "RETEST_GOLD",
+ "version": 1,
+ "frozen_at": "2027-01-01 03:54:49.802238+00:00",
+ "files": {
+  "vestbot/retest/config.json": "02930c75507bbad412772df7184fa88b746d80b21d39b0bd6cf77723d08228c6",
+  "vestbot/retest/strategy.py": "d705fd8327a079db2cc5229c281957067493153981cafed9dcabadc98dae480f",
+  "vestbot/retest/run.py": "bb6653a6d3d0e7f70af724565ed7b86002def4efd90addbab1435fb92f3eda0d",
+  "docs/RETEST_TEST_PLAN.md": "52d9bcff1df085b4987f54f60310825d57cb3245efcffea653092216f508bcb3",
+  "vestbot/platform/base.py": "8f0a2632aa58b1adb71361459aea972132bf29f18ca1a806baa7e389d1127c07",
+  "vestbot/platform/runner.py": "b30e96f13978a1feff565b82a942ea0a2aece2830a811a5ffb955cc494a26716",
+  "vestbot/platform/evaluate.py": "03b8a6e5aa85c20a62ae59f0a2f07f51d522a4b6c7317c75594bfd40f21c4a36",
+  "vestbot/platform/portfolio.py": "3f8a217d58b39fffac8387c627d70f6055a7fbfcedcaf1c9afbd0737e58ab61e",
+  "vestbot/core.py": "1681cdf15622fddb543e482385202622cce10053010e46c8c235cd4602c3acca",
+  "vestbot/data.py": "77d5138f30f9fbb4e78e797cbd9d27b2baa06f9160269a2a2651263aece82664",
+  "vestbot/backtest.py": "f04c73530d6a96437a389c551bfb642f5509850ac4a64f2e98432de1a92ac4c6",
+  "config/fees.json": "8c12538acc9a06a4c307124f5fbe386c9f2597027033791cd4928d53ba18a77e"
+ }
+}
