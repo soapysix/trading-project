@@ -137,3 +137,14 @@ bot retest backtest    # retired history, for description only
 ```
 
 Add `--market silver` to any of these for the silver system. Records: `var/retest/trades.csv` and `var/retest_silver/trades.csv`; they are only ever added to.
+
+## Twelve scalping engines (paper only)
+
+```bash
+bot engines update      # download finished days, run all engines on them (one day behind)
+bot engines status      # freeze, decision state, ranking
+bot engines dashboard   # rewrite the dashboard and the twelve reports
+bot engines backtest --set quotes --fetch     # retired data with real bid and ask, for description only
+```
+
+Record: `var/engines/days/`, one file per market-day, written once. Reports: `var/engines/reports/` unless `--out` is given.

@@ -1057,6 +1057,100 @@ def retest_signals(market, n):
     table(d[["setup", "tf", "side", "entry_time", "entry", "stop", "exit", "exit_reason", "net_r"]].to_dict("records"))
 
 
+@main.group()
+def engines():
+    """Twelve independent 5-second scalping engines. Paper only."""
+
+
+def _engines_write(out):
+    from .scalpers import plan, report as er
+    D = er.read()
+    if not D:
+        raise click.ClickException("no results yet: run `bot engines backtest` or `bot engines update`")
+    T, *_ = er.stored("2027-01-01", "9999")
+    v = plan.judge(T, now_utc())
+    o = Path(out) if out else er.HOME / "reports"
+    er.write_reports(D, v, o)
+    er.write_ranking(D, v, o)
+    er.dashboard(D, v, o / "dashboard.html")
+    return D, v, o
+
+
+@engines.command("backtest")
+@click.option("--set", "name", type=click.Choice(["quotes", "november"]), default="november", show_default=True, help="quotes: real bid/ask 2023-24. november: trade prices, indicative only")
+@click.option("--fetch", is_flag=True, help="download missing days first (large)")
+@click.option("--out", default=None, help="folder for the reports")
+def engines_backtest(name, fetch, out):
+    """All engines on retired data. Describes, never confirms."""
+    from .scalper import data as sd
+    from .scalper.engine import CFG
+    from .scalpers import backtest as eb, flow, report as er
+    mode = "quote" if name == "quotes" else "trade"
+    lo, hi = ("2023-01-01", "2024-12-31") if mode == "quote" else ("2026-11-01", "2026-11-30")
+    if fetch:
+        days = [(m, f"{y}-{d}") for m in ("BTCUSDT", "ETHUSDT", "SOLUSDT") for y, d in [(p.year, f"{p.month:02d}-{k}") for p in pd.period_range("2023-06", "2024-03", freq="M") for k in ("05", "15", "25")]] if mode == "quote" else [
+            (m, str(d.date())) for m in CFG["markets"] for d in pd.date_range(lo, hi)]
+        for m, d in days:
+            if sd.build(m, d, mode) is None or flow.build(m, d) is None:
+                click.echo(f"  not in the archive: {m} {d}")
+    days = [x for x in eb.days(mode, lo, hi) if (sd.DIR / "flow" / f"{x[0]}_{x[1]}.npz").exists()]
+    if not days:
+        raise click.ClickException("no stored days; add --fetch")
+    er.save(name, er.results(eb.run(days)))
+    D, v, o = _engines_write(out)
+    click.secho(f"{er.SETS[name][0]}. {er.SETS[name][1]}", fg="yellow")
+    table(er.ranking(D[name]).drop(columns="name").round(3).to_dict("records"))
+    click.echo(f"  reports and dashboard: {o}")
+
+
+@engines.command("update")
+@click.option("--offline", is_flag=True, help="no downloads, use stored ticks")
+@click.option("--out", default=None, help="folder for the reports")
+def engines_update(offline, out):
+    """Download finished days, run every engine on them and extend the paper record (one day behind)."""
+    from .scalper.engine import CFG
+    from .scalpers import plan, report as er, sim
+    done = er.update(list(CFG["markets"]), offline=offline)
+    click.echo("  market-days: " + (", ".join(f"{sum(r == k for _, r in done)} {k}" for k in sorted({r for _, r in done})) or "nothing new"))
+    for name, lo, hi in (("december", "2026-12-01", "2027-01-01"), ("new", sim.CFG["confirm_from"], "9999")):
+        R = er.stored(lo, hi)
+        if len(R[3]) and (any(lo <= d < hi and r == "added" for (_, d), r in done) or not (er.HOME / f"{name}.json").exists()):
+            er.save(name, er.results(R))
+    D, v, o = _engines_write(out)
+    _engines_show(D, v)
+    click.echo(f"  reports and dashboard: {o}")
+
+
+def _engines_show(D, v):
+    from .scalpers import report as er
+    k = list(D)[-1]
+    click.secho(f"{er.SETS[k][0]}. {er.SETS[k][1]}", fg="yellow")
+    table(er.ranking(D[k], v, D).drop(columns=["name", "gross_r", "t"]).round(3).to_dict("records"))
+    a = D[k]["shared"]
+    click.echo(f"  shared $500 account: ${a['end']:.2f}, {a['trades']} trades of {a['offered']} offered, largest fall ${a['dd']:.2f}{', STOPPED at the floor' if a['stopped'] else ''}")
+
+
+@engines.command("status")
+def engines_status():
+    """Freeze, decision state and the ranking of the newest data."""
+    from .scalpers import plan, report as er, sim
+    c = plan.changed()
+    click.secho("TWELVE SCALPING ENGINES  PAPER ONLY, no live execution exists in this module", bold=True)
+    click.echo(f"  rules     {'NOT FROZEN' if c is None else f'FROZEN FILES CHANGED: {c}' if c else 'frozen'}")
+    D, T = er.read(), er.stored(sim.CFG["confirm_from"], "9999")[0]
+    v = plan.judge(T, now_utc())
+    click.echo(f"  decision  {sim.CFG['look']}, needs {sim.CFG['min_trades']} trades on {sim.CFG['min_days']} days; counted so far {min(x['trades'] for x in v.values())} to {max(x['trades'] for x in v.values())} per engine")
+    if D:
+        _engines_show(D, v)
+
+
+@engines.command("dashboard")
+@click.option("--out", default=None, help="folder for the reports and dashboard")
+def engines_dashboard(out):
+    """Write the dashboard and the twelve reports from the stored results."""
+    click.echo(f"  {_engines_write(out)[2] / 'dashboard.html'}")
+
+
 def entry():
     try:
         main()

@@ -44,6 +44,7 @@ bot --help
 * `vestbot/corporate.py` - split adjustment and detection.
 * `vestbot/scalper/` - SCALPER_5S_15S, independent of the systems above; frozen separately by `config/scalp_freeze.json` (check: `vestbot.scalper.plan.changed()`). `live.py`, `service.py`, `report.py` are not frozen.
   Its data is the Binance symbols of the registry at tick level; `data/scalp/live_coinbase` is Coinbase spot and never counts as confirmation.
+* `vestbot/scalpers/` - twelve scalping engines (`systems/<name>/`), independent of each other and of everything else; frozen by `config/engines_freeze.json` (check: `vestbot.scalpers.plan.changed()`), which also covers the scalper files they reuse. `report.py`, `dashboard.html` are not frozen. Decision 2027-07-01. `var/engines/days` is the paper record: never recompute or delete a stored day.
 * `vestbot/retest/` - RETEST_GOLD, gold only, independent; frozen by `config/retest_freeze.json` (check: `vestbot.retest.run.changed()`). Decision 2028-12-01.
 * `vestbot/retest_silver/` - RETEST_SILVER: a second instance of the same frozen code with its own market, 2.2 bps spread and `config/retest_silver_freeze.json`. Decision 2027-12-01.
 

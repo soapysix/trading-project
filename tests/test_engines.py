@@ -206,3 +206,36 @@ def test_new_data_needs_the_freeze(monkeypatch, tmp_path):
     monkeypatch.setattr(plan, "FILE", tmp_path / "x.json")
     with pytest.raises(Exception, match="not frozen"):
         flow.build("BTCUSDT", "2026-12-01", out=tmp_path)
+
+
+def test_report_ranking_and_record(monkeypatch, tmp_path):
+    from click.testing import CliRunner
+
+    from vestbot.cli import main
+    from vestbot.scalpers import backtest as bt, report as er
+    T = pd.concat([fake(0.3), fake(-0.3, system="fib_pullback").assign(target="2R")]).assign(t=T0, symbol="X", regime="range", reason="time")
+    info = [dict(system=n, signals=5, rejected={"expected cost too high": 2}) for n in kit.ORDER]
+    r = er.results((T, info, [], pd.DataFrame([dict(date="2026-12-01", **{k: 0.2 for k in kit.REGIMES})])), workers=1)
+    D = {"december": r}
+    k = er.ranking(r, plan.judge(T.iloc[:0], pd.Timestamp("2027-01-02", tz="UTC")), D)
+    assert list(k.name[:2]) == ["momentum_burst", "fib_pullback"] and k.status[0] == "Not promoted: unproven" and "loses after costs" in k.status[1]
+    monkeypatch.setattr(er, "HOME", tmp_path)
+    monkeypatch.setattr(er, "DAYS", tmp_path / "days")
+    er.save("december", r)
+    out = tmp_path / "out"
+    x = CliRunner().invoke(main, ["engines", "dashboard", "--out", str(out)])
+    assert x.exit_code == 0, x.output
+    assert len(list(out.glob("*.md"))) == 12 and "/*DATA*/" not in (out / "dashboard.html").read_text()
+    assert CliRunner().invoke(main, ["engines", "status"]).exit_code == 0
+    (tmp_path / "days").mkdir()
+    (tmp_path / "days" / "BTCUSDT_2026-12-01.pkl.gz").write_bytes(b"x")
+    monkeypatch.setattr(bt, "run_day", lambda a: pytest.fail("a stored day was recomputed"))
+    assert er._day(("BTCUSDT", "2026-12-01")) == "kept"
+
+
+def test_other_systems_are_untouched():
+    from vestbot.platform import freeze
+    from vestbot.retest import run as gold
+    from vestbot.retest_silver import run as silver
+    from vestbot.scalper import plan as scalp
+    assert [m.changed() for m in (freeze, scalp, gold, silver, plan)] == [[]] * 5

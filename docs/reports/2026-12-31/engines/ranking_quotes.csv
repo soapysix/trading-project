@@ -1,0 +1,13 @@
+engine,target,trades,net_r,win_rate,profit_factor,max_dd_r,hold_s,fee_r,cost_r,gross_r,t,random_net_r,status
+Volatility squeeze,2R,165,0.059439,0.4,1.1322,10.849,132.24,0.089399,0.12743,0.18687,0.78553,0.006993,Not promoted: unproven
+Fibonacci micro-pullback,2R,428,-0.02157,0.39486,0.95778,40.307,358.82,0.087736,0.10265,0.081079,-0.38951,-0.094269,Not promoted: loses after costs in every data set
+Order flow absorption,1.5R,244,-0.05866,0.31148,0.84496,21.753,124.81,0.099069,0.10688,0.048221,-1.218,-0.10068,Not promoted: unproven
+VWAP reclaim,1.5R,899,-0.074923,0.27364,0.8041,84.354,174.99,0.090923,0.09392,0.018997,-2.2422,-0.096397,Not promoted: loses after costs in every data set
+Trend pullback,2R,472,-0.077035,0.28178,0.84529,48.763,225.93,0.090204,0.10388,0.026846,-1.1226,-0.10467,Not promoted: loses after costs in every data set
+Range reversal,1R,1958,-0.10981,0.43718,0.76874,224.73,128.74,0.10096,0.10564,-0.0041722,-4.8224,-0.11214,Not promoted: loses after costs in every data set
+Momentum exhaustion,1.5R,439,-0.11049,0.43508,0.78431,53.948,163.27,0.088108,0.11133,0.00083501,-1.8223,0.013531,Not promoted: loses after costs in every data set
+Microstructure reversal,1R,80,-0.12008,0.3875,0.50571,12.21,46.765,0.10599,0.11325,-0.0068289,-2.4223,-0.099714,Not promoted: loses after costs in every data set
+Breakout and retest,2R,264,-0.1421,0.26515,0.72142,47.162,108.39,0.091294,0.10455,-0.037555,-2.4355,-0.13572,Not promoted: loses after costs in every data set
+Liquidity sweep,2R,359,-0.16656,0.23398,0.62462,70.413,86.239,0.095234,0.11843,-0.048124,-2.8075,-0.088386,Not promoted: loses after costs in every data set
+Momentum burst,1.5R,128,-0.29255,0.23438,0.45268,37.446,15.147,0.092063,0.12925,-0.1633,-4.411,-0.098968,Not promoted: loses after costs in every data set
+Opening range,2R,76,-0.35822,0.26316,0.41012,30.009,291.32,0.083531,0.099311,-0.25891,-3.3758,0.027712,Not promoted: unproven
