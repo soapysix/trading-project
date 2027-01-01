@@ -86,6 +86,7 @@ Performance by timeframe has only one entry, because the system has one fixed ti
 ## Live paper service
 
 Built and run on real quotes on 1 January 2027; the live engine reproduced the backtest's trades in the automated test. Binance refuses this server's location (HTTP 451), so it ran on Coinbase **spot** quotes instead. Coinbase's polled trade list is up to 5.4 s late, so that source acts about 7 s after each candle: it tests the system but is much too slow to judge the strategy.
+In about 12 minutes it received 5,300 quotes and 5,700 trades with no errors or late trades, and produced 3 signals, 6.8-7.0 s after the candle close. All were refused (two for cost, one for an invalid stop), so **no live paper order has been filled yet**; fills have been exercised only in tests and in a replay of 17 November.
 
 ## Not complete
 
