@@ -260,3 +260,143 @@ def test_unseen_data_needs_the_freeze(monkeypatch, tmp_path):
     (tmp_path / "none.json").write_text(json.dumps({"files": {"x": "y"}}))
     with pytest.raises(ConfigError):
         data.build("SOLUSDT", "2026-12-01", "trade", tmp_path)
+
+
+# ---------------------------------------------------------------- service
+class FakeExchange:
+    """Answers the three public REST calls the service uses."""
+
+    def __init__(self):
+        self.down, self.calls = False, 0
+
+    def __call__(self, path):
+        import time
+        self.calls += 1
+        if self.down:
+            raise OSError("network down")
+        now = int(time.time() * 1000)
+        if "time" in path.split("/")[-1]:
+            return {"serverTime": now}
+        if "bookTicker" in path:
+            return [{"symbol": s, "bidPrice": "99.99", "askPrice": "100.00", "time": now} for s in ("SOLUSDT", "OTHER")]
+        if "fromId" in path:
+            a = int(path.split("fromId=")[1])
+        else:
+            a = 1
+        return [{"a": a, "p": "100.0", "T": now // 5000 * 5000 - 1, "m": False}]
+
+
+@pytest.fixture
+def service(tmp_path, monkeypatch):
+    from vestbot.scalper import service as sv
+    x = FakeExchange()
+    monkeypatch.setattr(sv.Service, "_get", staticmethod(x))
+    return lambda **k: sv.Service(["SOLUSDT"], "1.5R", 500, home=tmp_path, recorder=sv.Recorder(tmp_path / "live"), **k), x, sv, tmp_path
+
+
+def test_service_collects_real_events_and_records_quotes(service):
+    make, x, sv, tmp = service
+    s = make()
+    s.start("rest", 6.5)
+    hb = s.db.get("heartbeat")
+    assert hb["status"] == "stopped" and hb["error"] is None and s.n["quotes"] > 5 and s.n["trades"] >= 1 and s.e.m["SOLUSDT"].done
+    import datetime
+    d = sv.merge("SOLUSDT", str(datetime.datetime.now(datetime.UTC).date()), tmp / "live")
+    assert d.mode == "quote" and d.bp[0] == 99.99 and d.ap[0] == 100.0
+
+
+def test_service_reports_no_data_and_never_invents_any(service):
+    make, x, sv, tmp = service
+    x.down = True
+    s = make()
+    s.start("rest", 2.5)
+    assert "network down" in s.db.get("heartbeat")["error"] and s.n["quotes"] == s.n["trades"] == 0 and not s.db.events()
+
+
+def test_restart_keeps_the_account_and_flags_a_lost_position(service):
+    make, x, sv, tmp = service
+    s = make()
+    s.e.acc.closed(s.clock(), -1.0), s.e.acc.closed(s.clock(), -1.0)
+    s.emit("halt", reason="x")
+    s.db.set("position", {"symbol": "SOLUSDT"})
+    r = make()
+    assert r.e.acc.s["equity"] == 498 and "two losses" in r.e.acc.s["paused"]
+    r.db.set("resume", True)
+    r.start("rest", 0.5)
+    assert r.e.acc.s["paused"] is None and [e["kind"] for e in r.db.events()] == ["halt", "lost", "resumed"]
+
+
+def test_shutdown_closes_an_open_position_at_the_real_quote(service):
+    make, x, sv, tmp = service
+    s = make()
+    n = s.clock()
+    s.e.on_quote("SOLUSDT", n, 99.99, 100.0)
+    s.e.pos = dict(symbol="SOLUSDT", side=1, signal_t=n, px=100.0, entry=100.0, stop=99.0, dist=1.0, target=None, until=n + 90_000, t_in=n, spread_in=0.01, notional=100.0, risk=1.0, exit=None)
+    s.shutdown()
+    (e,) = s.db.events("exit")
+    assert e["reason"] == "shutdown" and e["price"] == 99.99 and s.e.pos is None and e["pnl"] < 0
+
+
+def test_gap_restarts_the_warm_up(service):
+    make, *_ = service
+    s = make()
+    for i in range(5):
+        s.e.on_trade("SOLUSDT", i * 5000, 100.0)
+    s.reset_history()
+    assert not s.e.m["SOLUSDT"].done and s.e.m["SOLUSDT"].bid is None and s.n["gaps"] == 1
+
+
+def test_cli_commands_exist_and_status_says_paper(tmp_path, monkeypatch):
+    from click.testing import CliRunner
+    from vestbot import cli
+    from vestbot.scalper import service as sv
+    monkeypatch.setattr(sv.DB.__init__, "__defaults__", (tmp_path, "scalp.db"))
+    monkeypatch.setattr(sv, "HOME", tmp_path)
+    assert {"status", "start", "stop", "signals", "report", "backtest", "resume"} <= set(cli.scalp.commands)
+    for c in ("status", "signals", "report", "stop"):
+        r = CliRunner().invoke(cli.main, ["scalp", c])
+        assert r.exit_code == 0, r.output
+        if c == "status":
+            assert "PAPER ONLY" in r.output and "UNVERIFIED" in r.output and "492.50" in r.output
+
+
+def test_coinbase_source_backfills_with_real_trades_and_finds_every_new_one(service, monkeypatch):
+    import time
+    make, x, sv, tmp = service
+    iso = lambda ms: str(np.datetime64(int(ms), "ms")) + "000Z"
+    t0 = time.time() * 1000
+    first = t0 - 40 * 60_000
+
+    def fake(path):
+        now = time.time() * 1000
+        if path == "/time":
+            return {"epoch": now / 1000}
+        if "book" in path:
+            return {"bids": [["99.99", "1", 1]], "asks": [["100.00", "1", 1]], "time": iso(now)}
+        last = int((now - first) // 1000)                          # one trade per second; id = second
+        if "after=" in path:
+            last = int(path.split("after=")[1]) - 1
+        return [dict(trade_id=i, side="buy" if i % 2 else "sell", price=str(100 + i % 7 / 100), time=iso(first + i * 1000)) for i in range(last, max(0, last - 1000), -1)]
+    monkeypatch.setattr(sv.Service, "_cb", staticmethod(fake))
+    s = make()
+    s.start("coinbase", 8)
+    m = s.e.m["SOLUSDT"]
+    assert s.err is None and len(m.done) >= 35 * 12 - 1 and s.n["late_trades"] == 0
+    assert all(c[5] == 5 for c in list(m.done)[2:])                # five trades in every 5-second candle: none lost, none twice
+
+
+def test_polled_quotes_fill_only_after_the_order_arrived():
+    ev, now = [], [0]
+    e = Engine(["SOLUSDT"], {"SOLUSDT": (0.0, 0.0)}, "1R", 500, lambda k, **v: ev.append((k, v)), lambda: now[0])
+    e.polled = True
+    e.on_quote("SOLUSDT", 1000, 99.99, 100.0)
+    e.order = dict(symbol="SOLUSDT", side=1, signal_t=1000, sent=1000, due=1500, stop=99.0, px=100.0, notional=100.0, risk=1.0)
+    e.step(1600)
+    assert e.pos is None and not ev                                # the last quote is older than the arrival
+    e.on_quote("SOLUSDT", 1700, 100.09, 100.1)
+    assert e.pos["entry"] == 100.1 and ev[-1][1]["fill_delay_ms"] == 700
+    e.on_quote("SOLUSDT", 2400, 98.9, 98.91)                       # stop seen; the exit waits for a later quote too
+    e.step(3000)
+    assert e.pos is not None
+    e.on_quote("SOLUSDT", 3100, 98.5, 98.51)
+    assert e.pos is None and ev[-1][1]["price"] == 98.5 and ev[-1][1]["confirm_ms"] == 700

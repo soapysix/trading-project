@@ -42,6 +42,8 @@ bot --help
 
 * `vestbot/platform/` - system contract and simulator (`base.py`), `runner.py`, `freeze.py`, `evaluate.py`, `portfolio.py` (accounts, manager), `update.py` (daily paper run, ledger), `report.py`, `flow.py` (order-flow features).
 * `vestbot/corporate.py` - split adjustment and detection.
+* `vestbot/scalper/` - SCALPER_5S_15S, independent of the systems above; frozen separately by `config/scalp_freeze.json` (check: `vestbot.scalper.plan.changed()`). `live.py`, `service.py`, `report.py` are not frozen.
+  Its data is the Binance symbols of the registry at tick level; `data/scalp/live_coinbase` is Coinbase spot and never counts as confirmation.
 
 ## Conventions
 

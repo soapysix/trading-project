@@ -749,6 +749,210 @@ def platform_unpause(system):
     click.echo(f"manual pause of {system} lifted")
 
 
+@main.group()
+def scalp():
+    """SCALPER_5S_15S: independent 5-second scalper. Paper only."""
+
+
+def _scalp_frozen():
+    from .scalper import plan
+    c = plan.changed()
+    return "NOT FROZEN" if c is None else f"FROZEN FILES CHANGED: {c}" if c else "rules and test plan frozen"
+
+
+@scalp.command("start")
+@click.option("--markets", default=None, help="comma separated, e.g. BTCUSDT,ETHUSDT (default depends on the source)")
+@click.option("--exit", "exit_name", type=click.Choice(["1R", "1.5R", "2R", "TIME90"]), default="1.5R", show_default=True)
+@click.option("--delay", type=click.Choice(["250", "500", "1000"]), default="500", show_default=True, help="simulated order delay in ms")
+@click.option("--source", type=click.Choice(["ws", "rest", "coinbase"]), default="ws", show_default=True, help="ws, rest: Binance futures. coinbase: crypto spot quotes, about 7 s behind, where Binance is not available")
+@click.option("--replay", default=None, metavar="DATE", help="play a stored day (YYYY-MM-DD) through the same engine instead of live data")
+@click.option("--seconds", type=int, default=None, help="stop after this many seconds")
+@click.option("--foreground", is_flag=True)
+def scalp_start(markets, exit_name, delay, source, replay, seconds, foreground):
+    """Start the paper service (real market data, simulated fills)."""
+    from .scalper import data as sd, service as sv
+    base = {"ws": "BTCUSDT,ETHUSDT,SOLUSDT,HYPEUSDT,ZECUSDT,XAUUSDT,NVDAUSDT", "rest": "BTCUSDT,ETHUSDT,HYPEUSDT,ZECUSDT,XAUUSDT"}
+    M = [m.strip().upper() for m in (markets or base.get(source) or ",".join(sv.PAIRS)).split(",") if m.strip()]
+    if replay:
+        days = [d for m in M for d in [sd.load(m, replay, "quote") or sd.load(m, replay, "trade")] if d]
+        if not days:
+            raise click.ClickException(f"no stored tick data for {replay}; run `bot scalp backtest --fetch --start {replay} --end {replay}`")
+        s = sv.Service([d.symbol for d in days], exit_name, int(delay), replay=True)
+        s.run_id = f"replay {replay} {s.run_id}"
+        with s.db.c:
+            s.db.c.execute("DELETE FROM ev WHERE run=?", (s.run_id,))
+        s.play(days)
+        click.echo(f"replayed {replay} on {', '.join(d.symbol for d in days)} ({'quotes' if all(d.mode == 'quote' for d in days) else 'trade prices, INDICATIVE ONLY'})")
+        return _scalp_paper(s.db.events(run=s.run_id))
+    if source == "ws":
+        try:
+            import websockets  # noqa: F401
+        except ImportError:
+            raise click.ClickException("the websocket source needs `pip install -e .[scalp]` (or use --source rest)")
+    db = sv.DB()
+    hb = db.get("heartbeat") or {}
+    if hb.get("status") == "running" and pid_alive(hb.get("pid")):
+        raise click.ClickException(f"already running (pid {hb['pid']})")
+    if foreground or seconds:
+        s = sv.Service(M, exit_name, int(delay), recorder=sv.Recorder(sd.DIR / ("live_coinbase" if source == "coinbase" else "live")))
+        s.run_id += f" {source}"
+        s.start(source, seconds)
+        return click.echo(f"stopped. {s.n}" + (f" last error: {s.err}" if s.err else ""))
+    sv.Service(M, exit_name, int(delay))                            # fails here, visibly, if the configuration is wrong
+    args = [sys.executable, "-m", "vestbot.cli", "scalp", "start", "--foreground", "--markets", ",".join(M), "--exit", exit_name, "--delay", delay, "--source", source]
+    out = open(sv.HOME / "service.out", "a")
+    p = subprocess.Popen(args, stdout=out, stderr=out, start_new_session=True, cwd=ROOT)
+    for _ in range(24):
+        time.sleep(0.5)
+        hb = db.get("heartbeat") or {}
+        if p.poll() is not None:
+            raise click.ClickException(f"service exited - see {sv.HOME / 'service.out'}")
+        if hb.get("pid") == p.pid and (hb.get("error") or hb.get("last_data")):
+            break
+    if hb.get("last_data") and not hb.get("error"):
+        return click.secho(f"started (pid {p.pid}), PAPER only. Each market needs 30 minutes of candles before its first signal; `bot scalp status` shows progress.", fg="green")
+    click.secho(f"started (pid {p.pid}) but there is NO LIVE DATA, so it cannot trade: {hb.get('error')}. It keeps retrying; `bot scalp stop` ends it.", fg="red")
+
+
+@scalp.command("stop")
+def scalp_stop():
+    """Stop the paper service. An open simulated position is closed at the real quote first."""
+    from .scalper import service as sv
+    db = sv.DB()
+    hb = db.get("heartbeat") or {}
+    if hb.get("status") != "running" or not pid_alive(hb.get("pid")):
+        return click.echo("not running")
+    os.kill(hb["pid"], signal.SIGTERM)
+    for _ in range(80):
+        time.sleep(0.1)
+        if (db.get("heartbeat") or {}).get("status") == "stopped":
+            return click.echo("stopped")
+    click.echo(f"stop sent to pid {hb['pid']}, still closing down")
+
+
+@scalp.command("status")
+def scalp_status():
+    """Service state, data freshness, account and limits."""
+    from .scalper import service as sv
+    from .scalper.account import limits
+    from .scalper.engine import CFG
+    db, L = sv.DB(), limits()
+    hb, a, p = db.get("heartbeat") or {}, db.get("account") or {}, db.get("position")
+    up = hb.get("status") == "running" and pid_alive(hb.get("pid"))
+    click.secho("SCALPER_5S_15S  PAPER ONLY, no live execution exists in this module", bold=True)
+    click.echo(f"  rules      {_scalp_frozen()}")
+    click.echo(f"  service    {'running, pid ' + str(hb['pid']) + ', ' + hb['run'] if up else 'not running'}")
+    if up:
+        age = (time.time() * 1000 - hb["last_data"]) / 1000 if hb.get("last_data") else None
+        click.secho(f"  data       {'NO LIVE DATA' if age is None else f'last event {age:.1f}s ago'}{'  error: ' + hb['error'] if hb.get('error') else ''}", fg="red" if age is None or age > 10 else "green")
+        table([dict(market=m, candles=n, ready="yes" if n >= 3 * CFG["warmup_15s"] + 3 else "warming up", spread_bps=hb["spreads"].get(m)) for m, n in hb["warm"].items()])
+    eq = a.get("equity", L["start"])
+    click.echo(f"  equity     ${eq:.2f}  (safety floor ${L['floor']:.2f}, provisional; official drawdown rule UNVERIFIED)")
+    click.echo(f"  state      {'EMERGENCY STOP' if a.get('stopped') else a.get('paused') or 'entries allowed'}")
+    click.echo(f"  position   {'%s %s at %s, stop %s' % (p['symbol'], 'long' if p['side'] > 0 else 'short', p['entry'], p['stop']) if p else 'none'}")
+    click.echo(f"  cost limit {CFG['max_cost_r']}R per trade (EXPERIMENTAL)")
+
+
+@scalp.command("resume")
+@click.confirmation_option(prompt="Have you reviewed the two losing trades (`bot scalp report`)?")
+def scalp_resume():
+    """Lift the two-loss pause after your review. The emergency stop cannot be lifted here."""
+    from .scalper import service as sv
+    db = sv.DB()
+    hb = db.get("heartbeat") or {}
+    if hb.get("status") == "running" and pid_alive(hb.get("pid")):
+        db.set("resume", True)
+    elif (a := db.get("account")):
+        db.set("account", a | {"paused": None, "streak": 0})
+    click.echo("pause lifted")
+
+
+@scalp.command("signals")
+@click.option("-n", default=20)
+def scalp_signals(n):
+    """Latest signals, with the reason when one was refused."""
+    from .scalper import service as sv
+    table([dict(time=str(pd.Timestamp(e["time"], unit="ms"))[:19], market=e["symbol"], side="long" if e["side"] > 0 else "short", cost_r=e.get("cost_r"), latency_ms=e["signal_latency_ms"],
+                result=e["reason"] or "ACCEPTED") for e in sv.DB().events("signal", limit=n)])
+
+
+def _scalp_paper(ev):
+    from .scalper.report import paper
+    r = paper(ev)
+    click.echo(f"  signals {r['signals']}, entries {r['entries']}, exits {r['exits']}, missed {r['missed']}, duplicates {r['duplicates']}, lost {r['lost']}")
+    for k, v in sorted(r["refused"].items(), key=lambda x: -x[1]):
+        click.echo(f"    refused {v:5d}  {k}")
+    if r["exits"]:
+        click.echo(f"  P&L ${r['pnl']:+.2f}, win rate {r['win_rate']:.0%}, gross {r['gross_r']:+.3f}R, net {r['net_r']:+.3f}R per trade, average hold {r['hold_s']:.0f}s")
+        table(r["quality"])
+
+
+@scalp.command("report")
+def scalp_report():
+    """Paper results and execution quality, then the latest backtest."""
+    from .scalper import service as sv
+    click.secho("Live paper trading", bold=True)
+    _scalp_paper(sv.DB().events())
+    f = sv.HOME / "backtest" / "latest.json"
+    if f.exists():
+        d = json.loads(f.read_text())
+        click.secho(f"\nLast backtest: {d['title']}", bold=True)
+        click.secho(f"  {d['label']}", fg="yellow")
+        table(d["versions"], ["entry", "exit", "trades", "win_rate", "hold_s", "gross_r", "mid_r", "net_r", "t", "profit_factor", "cost_r"])
+        click.echo(f"  all tables: {d['dir']}")
+
+
+@scalp.command("backtest")
+@click.option("--mode", type=click.Choice(["trade", "quote"]), default="trade", show_default=True, help="quote: real bid/ask (2023-24, BTC ETH SOL). trade: executed prices, indicative only")
+@click.option("--start", default="2026-11-01", show_default=True)
+@click.option("--end", default="2026-11-30", show_default=True)
+@click.option("--markets", default=None)
+@click.option("--fetch", is_flag=True, help="download missing days first")
+@click.option("--view", type=click.Choice(["quote", "trade", "trades of quote days"]), default=None, hidden=True)
+@click.option("--out", default=None)
+def scalp_backtest(mode, start, end, markets, fetch, view, out):
+    """Replay stored tick data through all four exits, four delays and matched random entries."""
+    from .scalper import backtest as sb, data as sd, plan, report as sr, service as sv
+    from .scalper.engine import CFG
+    M = [m.strip().upper() for m in markets.split(",")] if markets else list(CFG["markets"])
+    if end >= sd.UNSEEN:
+        plan.require_frozen()
+    if fetch:
+        for m in M:
+            for d in pd.date_range(start, end):
+                if sd.build(m, str(d.date()), mode) is None:
+                    click.echo(f"  not in the archive: {m} {d.date()} {mode}")
+    days = [(m, d, mode, view or mode) for m, d in sb.files(mode, start, end) if m in M]
+    if not days:
+        raise click.ClickException("no stored days match; add --fetch")
+    T, info, plans = sb.run(days)
+    o = Path(out) if out else sv.HOME / "backtest" / f"{view or mode}_{start}_{end}".replace(" ", "_")
+    o.mkdir(parents=True, exist_ok=True)
+    tb = sr.tables(T) if len(T) else {}
+    tb["signals"] = sr.funnel(info)
+    if view != "trades of quote days":
+        tb["account"] = sr.accounts(plans)
+    for k, v in tb.items():
+        v.to_csv(o / f"{k}.csv", index=False, float_format="%.5g")
+    label = "REAL BID/ASK, Binance not Vest" if (view or mode) == "quote" else "INDICATIVE ONLY: no bid/ask data, executed trade prices from Binance, not Vest"
+    if end < sd.UNSEEN:
+        label += "; retired data, cannot confirm anything"
+    title = f"{len(days)} market-days, {start} to {end}"
+    sv.HOME.mkdir(parents=True, exist_ok=True)
+    (sv.HOME / "backtest").mkdir(exist_ok=True)
+    (sv.HOME / "backtest" / "latest.json").write_text(json.dumps(dict(title=title, label=label, dir=str(o), versions=json.loads(tb["versions"].to_json(orient="records")) if len(T) else [])))
+    if len(T):
+        T.to_pickle(o / "trades.pkl")
+    click.secho(title, bold=True)
+    click.secho(f"  {label}", fg="yellow")
+    for k in ("signals", "versions", "delays", "no_cost_filter", "account"):
+        if k in tb:
+            click.secho(f"\n{k.replace('_', ' ')}", bold=True)
+            c = ["entry", "exit", "delay_ms", "trades", "win_rate", "hold_s", "gross_r", "mid_r", "net_r", "t", "profit_factor", "max_dd_r", "spread_bps", "slip_bps", "cost_r"]
+            table(tb[k].astype(object).where(tb[k].notna(), None).to_dict("records"), [x for x in c if x in tb[k]] if k not in ("signals", "account") else None)
+    click.echo(f"\nfiles: {o}")
+
+
 def entry():
     try:
         main()

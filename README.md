@@ -19,6 +19,7 @@ requirements in [docs/LIVE_CHECKLIST.md](docs/LIVE_CHECKLIST.md) are met.
 | CLI | start/stop/status/health/strategies/signals/positions/risk/report/backtest/optimize/compare/kill and more. |
 | Real-data research | CSV importer with format/zone detection and quality checks, classified data registry, per-instrument fee registry, full validation pipeline with eight reports. |
 | Ten-system platform | ICT, SMC, Wyckoff, trend, mean reversion, session, momentum, order flow, volatility and statistical arbitrage run independently with 81 entry rules, own exits, ledgers and dashboards, one shared $500 account simulation and a portfolio manager. `bot platform update` paper trades finished days. See [checklist](docs/PLATFORM_CHECKLIST.md) and [first report](docs/reports/2026-12-31/platform/PLATFORM_REPORT.md). |
+| 5-second scalper | `SCALPER_5S_15S`, independent of everything else: tick-level backtest with order delays and random controls, own $500 paper account, live paper service (`bot scalp ...`). **No evidence of an edge**; see [report](docs/reports/2026-12-31/scalper/SCALPER_REPORT.md) and [test plan](docs/SCALPER_TEST_PLAN.md). |
 | Tests | 228 automated tests (`pytest`). |
 
 ## What is NOT done, and why
@@ -39,6 +40,7 @@ requirements in [docs/LIVE_CHECKLIST.md](docs/LIVE_CHECKLIST.md) are met.
 * **Vest does not offer API trading on funded accounts, and its terms neither allow nor ban browser bots.** Open questions for Vest:
   [docs/VEST_COMPLIANCE.md](docs/VEST_COMPLIANCE.md).
 * **Drawdown calculation: UNVERIFIED.** Whether Vest's $490 floor is fixed or trailing is not confirmed; the $492.50 internal floor is a provisional assumption, not a Vest rule.
+* **Scalper:** no real bid/ask history exists for 2026, the Binance live source has never been connected, and the Coinbase source runs about 7 s late. Nothing is confirmed.
 * **57 concepts in the older single-strategy engine are not implemented** (`bot strategies --all`); order flow, SMT and pairs exist only in the ten-system platform; market profile, Elliott, harmonics, Gann and several patterns have no formal rules written yet.
 * **macOS launchd install was written but not run** (built on Linux).
 * Limit entries exist in the adapter interface but the paper engine places market entries only.

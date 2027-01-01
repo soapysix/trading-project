@@ -1,0 +1,11 @@
+symbol,days,signals,passed,expected cost too high,position already open,three entries in 15 minutes,no fresh bid and ask,open at the end of the data,invalid stop distance
+BTCUSDT,30,4349,265,4081,6,1,3,0,0
+CLUSDT,30,386,0,283,0,0,103,0,0
+ETHUSDT,30,4197,185,3998,7,3,14,0,0
+HYPEUSDT,30,3970,157,3584,3,2,229,1,0
+NVDAUSDT,30,1661,24,1503,0,0,134,0,0
+SOLUSDT,30,860,12,835,0,0,13,0,0
+TSLAUSDT,30,2123,16,1430,1,0,674,0,3
+XAGUSDT,30,250,0,191,0,0,59,0,0
+XAUUSDT,30,2686,255,2367,8,0,63,0,1
+ZECUSDT,30,3878,476,3374,10,5,28,0,0

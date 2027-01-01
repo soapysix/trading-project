@@ -1,0 +1,4 @@
+symbol,days,signals,passed,expected cost too high,no fresh bid and ask,position already open,three entries in 15 minutes
+BTCUSDT,30,2716,71,2643,2,2,1
+ETHUSDT,30,2932,58,2857,17,2,2
+SOLUSDT,30,3210,187,2908,115,4,0

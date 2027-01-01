@@ -109,3 +109,20 @@ The agent starts at login and is restarted if it exits. Logs: `var/bot.log.jsonl
 Ledgers are in `var/platform/ledger/<system>/trades.csv`, dashboards in `var/platform/report/dashboards/`. The command exits with an error if a recorded trade no
 longer reproduces or a system fails. A fresh machine first needs the history: `bot data fetch` (see DATA.md), and for order flow the October and November 2026
 features (`vestbot.platform.flow.build`). A warning about a possible split means `config/corporate_actions.json` needs an entry. The launchd installer also schedules the update daily at 09:17.
+
+## 5-second scalper (paper only)
+
+```bash
+pip install -e ".[scalp]"
+bot scalp start                     # Binance websocket; --source coinbase where Binance is not available (about 7 s late)
+bot scalp status
+bot scalp signals
+bot scalp report
+bot scalp resume                    # after reviewing a two-loss pause
+bot scalp stop
+bot scalp backtest --mode quote --start 2023-06-15 --end 2023-06-15 --markets BTCUSDT,ETHUSDT,SOLUSDT --fetch
+bot scalp start --replay 2026-11-17 # a stored day through the live engine
+```
+
+The service needs 30 minutes of uninterrupted candles per market (the Coinbase source loads them from past trades). After a data gap it starts that warm-up again.
+Quotes and trades are stored in `data/scalp/live` (Binance) or `data/scalp/live_coinbase`. Results and account: `var/scalp/scalp.db`.

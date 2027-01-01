@@ -58,6 +58,7 @@ class Engine:
         self.pos = self.order = None                               # order: waiting entry; pos: open position, maybe with a waiting exit
         self.seen = {}
         self.block_entries = False
+        self.polled = False                                        # polled quotes: fill only at a quote taken after the order arrived
 
     # ------------------------------------------------------------ events
     def on_quote(self, s, t, bid, ask):
@@ -126,7 +127,7 @@ class Engine:
     def _enter(self, o, now):
         m, side = self.m[o["symbol"]], o["side"]
         t = o["due"]
-        if t - m.qt > self.cfg["max_quote_age_ms"]:
+        if t - m.qt > self.cfg["max_quote_age_ms"] or self.polled and m.qt < t:
             if now - t <= self.cfg["max_fill_wait_ms"]:
                 return
             self.order = None
@@ -153,14 +154,14 @@ class Engine:
                 t = p["until"] if why == "time" else max(m.qt, p["t_in"])
                 p["exit"] = dict(why=why, t=t, due=t + self.delay, level=level)
         x = p["exit"]
-        if x and now >= x["due"]:
+        if x and now >= x["due"] and not (self.polled and m.qt < x["due"]):
             self._close(p, x, out, now)
 
     def _close(self, p, x, px, now):
         side, s = p["side"], p["symbol"]
         fee_bps, fund_bps = self.fees[s]
         m = self.m[s]
-        t = x["due"]
+        t = max(x["due"], m.qt) if self.polled else x["due"]
         q = p["notional"] / p["px"]
         fee = fee_bps / 1e4 * (p["entry"] + px)
         fund = fund_bps / 1e4 * p["entry"] * (t - p["t_in"]) / 28_800_000
