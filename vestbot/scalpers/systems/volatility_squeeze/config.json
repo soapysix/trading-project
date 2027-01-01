@@ -1,0 +1,16 @@
+{
+ "title": "Volatility squeeze",
+ "idea": "Very quiet periods end in a directional move.",
+ "regimes": [
+  "range",
+  "mixed"
+ ],
+ "bias": null,
+ "primary": "2R",
+ "max_hold_s": 300,
+ "max_cost_r": 0.15,
+ "params": {
+  "quiet": 6,
+  "volume_x": 2.0
+ }
+}

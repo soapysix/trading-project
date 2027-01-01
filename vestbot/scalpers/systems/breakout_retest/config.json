@@ -1,0 +1,23 @@
+{
+ "title": "Breakout and retest",
+ "idea": "A level that was tested, broken on volume and then holds from the other side attracts buyers.",
+ "regimes": [
+  "trend_up",
+  "mixed",
+  "high_vol"
+ ],
+ "bias": 0,
+ "primary": "2R",
+ "max_hold_s": 300,
+ "max_cost_r": 0.15,
+ "params": {
+  "window": 60,
+  "skip": 6,
+  "touch_atr": 0.15,
+  "break_atr": 0.1,
+  "volume_x": 2.0,
+  "wait_min": 3,
+  "wait_max": 36,
+  "stop_atr": 0.5
+ }
+}

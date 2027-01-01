@@ -1,0 +1,22 @@
+{
+ "title": "Microstructure reversal",
+ "idea": "One-sided selling over a minute that suddenly fades leaves price stretched and it snaps back.",
+ "regimes": [
+  "range",
+  "mixed",
+  "high_vol"
+ ],
+ "bias": null,
+ "primary": "1R",
+ "max_hold_s": 90,
+ "max_cost_r": 0.15,
+ "params": {
+  "window": 12,
+  "sell_share": 0.75,
+  "stretch_atr": 1.5,
+  "fade": 0.5,
+  "buy_share": 0.6,
+  "min_trades": 5,
+  "stop_atr": 0.1
+ }
+}

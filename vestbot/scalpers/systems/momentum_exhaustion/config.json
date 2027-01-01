@@ -1,0 +1,19 @@
+{
+ "title": "Momentum exhaustion",
+ "idea": "A fast drop ends in a selling climax; a new low on less selling shows the move is spent.",
+ "regimes": [
+  "high_vol",
+  "trend_down"
+ ],
+ "bias": null,
+ "primary": "1.5R",
+ "max_hold_s": 300,
+ "max_cost_r": 0.15,
+ "params": {
+  "window": 36,
+  "drop_atr": 3.0,
+  "climax_x": 3.0,
+  "weaker": 0.6,
+  "stop_atr": 0.2
+ }
+}

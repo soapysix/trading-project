@@ -1,0 +1,18 @@
+{
+ "title": "Momentum burst",
+ "idea": "A sudden 15-second push on heavy, one-sided buying tends to run a little further.",
+ "regimes": [
+  "trend_up",
+  "high_vol"
+ ],
+ "bias": 1,
+ "primary": "1.5R",
+ "max_hold_s": 120,
+ "max_cost_r": 0.15,
+ "params": {
+  "move_atr": 1.2,
+  "volume_x": 2.5,
+  "buy_share": 0.65,
+  "close_top": 0.25
+ }
+}

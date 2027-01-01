@@ -1,0 +1,17 @@
+{
+ "title": "Trend pullback",
+ "idea": "In an established trend, a dip to the average is bought.",
+ "regimes": [
+  "trend_up"
+ ],
+ "bias": 1,
+ "primary": "2R",
+ "max_hold_s": 600,
+ "max_cost_r": 0.15,
+ "params": {
+  "away_atr": 1.0,
+  "near": 6,
+  "buy_share": 0.55,
+  "stop_atr": 0.2
+ }
+}

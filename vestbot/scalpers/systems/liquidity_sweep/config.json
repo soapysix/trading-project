@@ -1,0 +1,22 @@
+{
+ "title": "Liquidity sweep",
+ "idea": "Stops under an obvious low are triggered, the selling dries up and price snaps back.",
+ "regimes": [
+  "range",
+  "high_vol",
+  "mixed"
+ ],
+ "bias": null,
+ "primary": "2R",
+ "max_hold_s": 300,
+ "max_cost_r": 0.15,
+ "params": {
+  "window": 180,
+  "skip": 12,
+  "pierce_atr": 0.05,
+  "volume_x": 2.5,
+  "reclaim": 3,
+  "stop_atr": 0.1,
+  "target_window": 60
+ }
+}

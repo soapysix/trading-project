@@ -1,0 +1,17 @@
+{
+ "title": "Range reversal",
+ "idea": "In a sideways market the edges of the range are defended, so price returns to the middle.",
+ "regimes": [
+  "range"
+ ],
+ "bias": null,
+ "primary": "1R",
+ "max_hold_s": 600,
+ "max_cost_r": 0.15,
+ "params": {
+  "window": 120,
+  "width_atr": 3.0,
+  "edge": 0.1,
+  "stop_atr": 0.3
+ }
+}

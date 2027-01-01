@@ -1,0 +1,19 @@
+{
+ "title": "Opening range",
+ "idea": "The first five minutes after London or New York opens set a range; leaving it shows the session direction.",
+ "regimes": [
+  "trend_up",
+  "high_vol",
+  "mixed",
+  "range"
+ ],
+ "bias": 1,
+ "primary": "2R",
+ "max_hold_s": 900,
+ "max_cost_r": 0.15,
+ "params": {
+  "minutes": 5,
+  "valid_minutes": 60,
+  "volume_x": 1.5
+ }
+}

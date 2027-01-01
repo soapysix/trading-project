@@ -1,0 +1,7 @@
+{
+ "_about": "Shared test settings of the twelve engines. Trading rules are in systems/<name>/. Paper only.",
+ "targets": {"1R": 1.0, "1.5R": 1.5, "2R": 2.0, "OWN": null},
+ "delays_ms": [0, 250, 500, 1000], "primary_delay_ms": 500, "max_fill_wait_ms": 5000, "max_entries_per_15min": 3,
+ "controls_per_signal": 3,
+ "confirm_from": "2027-01-02", "look": "2027-07-01", "alpha": 0.05, "min_trades": 200, "min_days": 60
+}

@@ -1,0 +1,21 @@
+{
+ "title": "VWAP reclaim",
+ "idea": "When price recovers the average price paid, recent sellers are under water and buy back.",
+ "regimes": [
+  "trend_up",
+  "mixed",
+  "range"
+ ],
+ "bias": 0,
+ "primary": "1.5R",
+ "max_hold_s": 600,
+ "max_cost_r": 0.15,
+ "params": {
+  "below": 48,
+  "window": 60,
+  "away_atr": 1.0,
+  "buy_share": 0.6,
+  "stop_atr": 0.1,
+  "lose_atr": 0.25
+ }
+}
