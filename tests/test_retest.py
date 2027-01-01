@@ -129,3 +129,11 @@ def test_independent_and_gold_only():
     for f in (ROOT / "vestbot" / "retest").glob("*.py"):
         s = f.read_text()
         assert not any(x in s for x in ("vestbot.systems", "..systems", "..strategies", "..scalper", "vest_ui", "..execution"))
+
+
+def test_commands():
+    from click.testing import CliRunner
+    from vestbot import cli
+    assert {"backtest", "update", "status", "signals"} == set(cli.retest.commands)
+    r = CliRunner().invoke(cli.main, ["retest", "status"])
+    assert r.exit_code == 0 and "PAPER ONLY" in r.output

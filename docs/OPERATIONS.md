@@ -126,3 +126,14 @@ bot scalp start --replay 2026-11-17 # a stored day through the live engine
 
 The service needs 30 minutes of uninterrupted candles per market (the Coinbase source loads them from past trades). After a data gap it starts that warm-up again.
 Quotes and trades are stored in `data/scalp/live` (Binance) or `data/scalp/live_coinbase`. Results and account: `var/scalp/scalp.db`.
+
+## Gold breakout and retest (paper only)
+
+```bash
+bot retest update      # download finished days, extend the paper record (one day behind)
+bot retest status
+bot retest signals
+bot retest backtest    # retired history, for description only
+```
+
+The record is `var/retest/trades.csv`; it is only ever added to.

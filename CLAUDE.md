@@ -44,6 +44,7 @@ bot --help
 * `vestbot/corporate.py` - split adjustment and detection.
 * `vestbot/scalper/` - SCALPER_5S_15S, independent of the systems above; frozen separately by `config/scalp_freeze.json` (check: `vestbot.scalper.plan.changed()`). `live.py`, `service.py`, `report.py` are not frozen.
   Its data is the Binance symbols of the registry at tick level; `data/scalp/live_coinbase` is Coinbase spot and never counts as confirmation.
+* `vestbot/retest/` - RETEST_GOLD, gold only, independent; frozen by `config/retest_freeze.json` (check: `vestbot.retest.run.changed()`). Decision 2028-12-01.
 
 ## Conventions
 

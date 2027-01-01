@@ -953,6 +953,96 @@ def scalp_backtest(mode, start, end, markets, fetch, view, out):
     click.echo(f"\nfiles: {o}")
 
 
+@main.group()
+def retest():
+    """RETEST_GOLD: independent breakout-and-retest system on gold. Paper only."""
+
+
+def _rshow(r, label):
+    from .retest import run as rr
+    tr, ctl, fun = r
+    click.secho(f"\n{label}", bold=True)
+    table(fun.to_dict("records"))
+    t = rr.table(tr, ctl)
+    table(t.astype(object).where(t.notna(), None).to_dict("records"), ["version", "tf", "entry", "trades", "win_rate", "gross_expectancy", "net_expectancy", "cost_per_trade", "profit_factor", "max_drawdown_r", "holding_hours", "t"])
+    rows = []
+    for v in rr.SYSTEM.entries:
+        a = rr.account(tr, v)
+        rows.append(dict(version=v, trades=len(a["taken"]), end_equity=a["end"], pnl=a["pnl"], max_drawdown=a["max_drawdown"], halted=str(a["halted"])[:10] if a["halted"] is not None else "no", refused=sum(a["rejected"].values())))
+    click.echo("  $500 account, all limits applied:")
+    table(rows)
+    return t, pd.DataFrame(rows)
+
+
+@retest.command("backtest")
+@click.option("--out", default=None, help="also write the tables as CSV")
+def retest_backtest(out):
+    """Retired gold history to 2026-11-30. Describes the system, confirms nothing."""
+    from .retest import run as rr
+    r = rr.trades("development")
+    t, a = _rshow(r, "Gold, Binance prices (not Vest), to 2026-11-30: RETIRED DATA, confirms nothing")
+    if out:
+        o = Path(out)
+        o.mkdir(parents=True, exist_ok=True)
+        for n, x in (("results", t), ("account", a), ("funnel", r[2]), ("trades", r[0]), ("random_trades", r[1])):
+            x.to_csv(o / f"{n}.csv", index=False, float_format="%.6g")
+
+
+@retest.command("update")
+@click.option("--offline", is_flag=True, help="use the candles already downloaded")
+@click.option("--out", default=None, help="also write the tables as CSV")
+def retest_update(offline, out):
+    """Download finished days and extend the paper record (one day behind)."""
+    from .platform import update as up
+    from .retest import run as rr
+    rr.require_frozen()
+    home = Config.load().path("retest")
+    home.mkdir(parents=True, exist_ok=True)
+    if not offline:
+        up.fetch(log=click.echo)
+    r = rr.trades("prospective")
+    for x in rr.ledger(r[0], home / "trades.csv"):
+        click.secho(f"LEDGER MISMATCH {x}", fg="red")
+    t, a = _rshow(r, "Gold since 2026-12-01, Binance prices (not Vest). December 2026 is a first look, not confirmation")
+    j = rr.judge(r[0], r[1], now_utc())
+    click.echo(f"  confirmation (counts only trades from {rr.CONFIRM_FROM:%Y-%m-%d}; decision {rr.LOOK:%Y-%m-%d}):")
+    table(j.astype(object).where(j.notna(), None).to_dict("records"), ["version", "trades", "net_r", "random_net_r", "t", "verdict"])
+    (home / "status.json").write_text(json.dumps(dict(updated=str(now_utc().floor("s")), verdicts=dict(zip(j.version, j.verdict)), trades=dict(zip(j.version, map(int, j.trades))), accounts=json.loads(a.to_json(orient="records")))))
+    if out:
+        o = Path(out)
+        o.mkdir(parents=True, exist_ok=True)
+        for n, x in (("results", t), ("account", a), ("funnel", r[2]), ("trades", r[0]), ("random_trades", r[1]), ("decision", j)):
+            x.to_csv(o / f"{n}.csv", index=False, float_format="%.6g")
+
+
+@retest.command("status")
+def retest_status():
+    """Freeze check, last update, verdicts and accounts."""
+    from .retest import run as rr
+    c = rr.changed()
+    click.secho("RETEST_GOLD  PAPER ONLY", bold=True)
+    click.echo(f"  rules     {'NOT FROZEN' if c is None else f'FROZEN FILES CHANGED: {c}' if c else 'frozen'}")
+    f = Config.load().path("retest") / "status.json"
+    if not f.exists():
+        return click.echo("  no paper run yet: `bot retest update`")
+    d = json.loads(f.read_text())
+    click.echo(f"  updated   {d['updated']}")
+    for v, x in d["verdicts"].items():
+        click.echo(f"  {v:9s} {x}, {d['trades'][v]} counted trades")
+    table(d["accounts"])
+
+
+@retest.command("signals")
+@click.option("-n", default=20)
+def retest_signals(n):
+    """Latest paper trades."""
+    f = Config.load().path("retest") / "trades.csv"
+    if not f.exists():
+        return click.echo("no paper run yet: `bot retest update`")
+    d = pd.read_csv(f).sort_values("entry_time").tail(n)
+    table(d[["setup", "tf", "side", "entry_time", "entry", "stop", "exit", "exit_reason", "net_r"]].to_dict("records"))
+
+
 def entry():
     try:
         main()
