@@ -1,0 +1,12 @@
+{
+  "_about": "RETEST_SILVER: the frozen rules of vestbot/retest on silver. Only what is listed here differs.",
+  "name": "retest_silver",
+  "title": "Breakout and retest, silver",
+  "market": "BINANCE-XAGUSDT",
+  "spread_bps": 2.2,
+  "_spread_bps": "median Binance spread of November 2026 was 2.17 bps (from executed trades); config/fees.json assumes 1.0",
+  "confirm_from": "2027-01-02",
+  "look": "2027-12-01",
+  "alpha": 0.025,
+  "min_trades": 50
+}
