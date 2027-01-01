@@ -136,4 +136,4 @@ bot retest signals
 bot retest backtest    # retired history, for description only
 ```
 
-The record is `var/retest/trades.csv`; it is only ever added to.
+Add `--market silver` to any of these for the silver system. Records: `var/retest/trades.csv` and `var/retest_silver/trades.csv`; they are only ever added to.
