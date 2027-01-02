@@ -1,0 +1,4 @@
+data/
+__pycache__/
+results_combo_*.csv
+trades_*.csv

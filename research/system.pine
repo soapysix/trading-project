@@ -1,0 +1,28 @@
+//@version=6
+strategy("Trend Breakout (EMA + Bollinger + ATR)", overlay=true, initial_capital=10000, commission_type=strategy.commission.percent, commission_value=0.15, margin_long=100)
+riskPct = input.float(1.0, "Risk per trade %", step=0.25)
+capPct  = input.float(25.0, "Max position % of equity")
+stopMul = input.float(2.5, "Stop, ATR multiple")
+emaF = ta.ema(close, 20)
+emaS = ta.ema(close, 50)
+mid  = ta.sma(close, 20)
+up   = mid + 2 * ta.stdev(close, 20)
+a    = ta.atr(14)
+longOk = emaF > emaS and close > up and barstate.isconfirmed
+exitOk = (close < mid or emaF < emaS) and barstate.isconfirmed
+if longOk and strategy.position_size == 0 and bar_index > 200
+    dist = stopMul * a
+    qty = math.min(strategy.equity * riskPct / 100 / dist, strategy.equity * capPct / 100 / close)
+    strategy.entry("Long", strategy.long, qty)
+    strategy.exit("Stop", "Long", loss=dist / syminfo.mintick)
+if exitOk and strategy.position_size > 0
+    strategy.close("Long", comment="Exit")
+plot(emaF, "EMA 20", color.teal)
+plot(emaS, "EMA 50", color.orange)
+plot(mid, "20 SMA (exit line)", color.gray)
+plot(up, "Upper Bollinger (entry line)", color.blue)
+plotshape(longOk and strategy.position_size == 0, "Buy signal", shape.triangleup, location.belowbar, color.green)
+if longOk and strategy.position_size == 0
+    alert("Trend breakout BUY " + syminfo.ticker + ", stop distance " + str.tostring(stopMul * a, format.mintick), alert.freq_once_per_bar_close)
+if exitOk and strategy.position_size > 0
+    alert("Trend breakout EXIT " + syminfo.ticker, alert.freq_once_per_bar_close)
